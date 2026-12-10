@@ -1,0 +1,7 @@
+# Raw PDF source & temporary debug files
+*.pdf
+debug_grid.png
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

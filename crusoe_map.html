@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魯濱遜漂流記｜18世紀復古羊皮紙互動島嶼地圖</title>
+  <style>
+:root {
+  --parchment: #f4ecd8;
+  --parchment-deep: #e8dcc0;
+  --parchment-edge: #d8c6a0;
+  --ink: #2c1e16;
+  --ink-soft: #5c4433;
+  --ink-faint: #8c735b;
+  --vermilion: #b83b2a;
+  --vermilion-dark: #8f2a1c;
+  --vermilion-glow: rgba(184, 59, 42, 0.28);
+  --gold-brass: #a67c37;
+  --panel-shadow: 0 12px 32px rgba(44, 30, 22, 0.22);
+  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "Georgia", "Times New Roman", serif;
+  --font-sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--parchment);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  background: radial-gradient(circle at 50% 45%, #f7f0de 0%, var(--parchment) 60%, var(--parchment-deep) 100%);
+}
+
+/* ==================== Top Bar & Filters ==================== */
+.top-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 10px 20px;
+  background: linear-gradient(180deg, #efe3c8 0%, #e6d5b2 100%);
+  border-bottom: 2px solid var(--ink);
+  box-shadow: 0 2px 10px rgba(44, 30, 22, 0.12);
+  z-index: 20;
+}
+
+.brand-block {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.brand-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.brand-sub {
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-label {
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-right: 2px;
+}
+
+.filter-btn {
+  appearance: none;
+  border: 1px solid rgba(44, 30, 22, 0.45);
+  background: rgba(244, 236, 216, 0.78);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.filter-btn:hover {
+  border-color: var(--vermilion);
+  background: #fbf6ea;
+}
+
+.filter-btn.active {
+  background: var(--vermilion);
+  border-color: var(--vermilion-dark);
+  color: #fdf8ee;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* ==================== Main Stage & Map Viewport ==================== */
+.main-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #efe6cf 0%, #e4d6b6 100%);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.map-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+#island-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Top-Right Floating Map Controls */
+.map-controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 15;
+}
+
+.ctrl-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: rgba(244, 236, 216, 0.94);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(44, 30, 22, 0.18);
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.ctrl-btn:hover {
+  background: #fff9eb;
+  border-color: var(--vermilion);
+  color: var(--vermilion);
+}
+
+.ctrl-btn:active {
+  transform: translateY(1px);
+}
+
+.ctrl-icon-btn {
+  width: 34px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.zoom-readout {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  background: rgba(244, 236, 216, 0.9);
+  border: 1px solid rgba(44, 30, 22, 0.35);
+  border-radius: 4px;
+  padding: 6px 9px;
+  min-width: 52px;
+  text-align: center;
+}
+
+/* Bottom-Left Map Legend / Hint */
+.map-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  padding: 5px 10px;
+  background: rgba(244, 236, 216, 0.88);
+  border: 1px solid rgba(44, 30, 22, 0.32);
+  border-radius: 3px;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ==================== SVG Landmark Pins ==================== */
+.landmark-pin {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.landmark-pin .pin-halo {
+  fill: none;
+  stroke: var(--vermilion);
+  stroke-width: 1.5;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.landmark-pin:hover .pin-marker,
+.landmark-pin.is-active .pin-marker {
+  transform: scale(1.22);
+}
+
+.landmark-pin .pin-marker {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landmark-pin.is-active .pin-halo {
+  opacity: 0.9;
+  animation: pulseHalo 1.9s ease-out infinite;
+}
+
+@keyframes pulseHalo {
+  0% {
+    r: 8;
+    opacity: 0.9;
+    stroke-width: 2.4;
+  }
+  100% {
+    r: 22;
+    opacity: 0;
+    stroke-width: 0.6;
+  }
+}
+
+.pin-label-bg {
+  fill: rgba(244, 236, 216, 0.86);
+  stroke: rgba(44, 30, 22, 0.28);
+  stroke-width: 0.6;
+  rx: 2;
+  ry: 2;
+}
+
+.pin-label-text {
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.landmark-pin.is-active .pin-label-bg {
+  fill: var(--vermilion);
+  stroke: var(--vermilion-dark);
+}
+
+.landmark-pin.is-active .pin-label-text {
+  fill: #fdf8ee;
+  font-weight: 700;
+}
+
+.landmark-pin:hover .pin-label-bg {
+  stroke: var(--vermilion);
+  fill: #fbf5e6;
+}
+
+.landmark-pin.is-active:hover .pin-label-bg {
+  fill: var(--vermilion);
+}
+
+/* ==================== Right Evidence Panel ==================== */
+.inspector-panel {
+  position: relative;
+  flex: 0 0 0px;
+  width: 0px;
+  height: 100%;
+  background: linear-gradient(180deg, #f6eedb 0%, #ede0c4 100%);
+  border-left: 0 solid var(--ink);
+  box-shadow: var(--panel-shadow);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: flex-basis 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 18;
+}
+
+.inspector-panel.is-open {
+  flex: 0 0 390px;
+  width: 390px;
+  border-left-width: 2px;
+}
+
+.inspector-inner {
+  width: 390px;
+  padding: 20px 22px 26px;
+}
+
+.inspector-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px double rgba(44, 30, 22, 0.45);
+}
+
+.inspector-kicker {
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vermilion);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.inspector-title {
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.close-panel-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(44, 30, 22, 0.4);
+  border-radius: 3px;
+  background: rgba(244, 236, 216, 0.8);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.close-panel-btn:hover {
+  background: var(--vermilion);
+  border-color: var(--vermilion-dark);
+  color: #fff;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid rgba(44, 30, 22, 0.35);
+  background: rgba(255, 250, 238, 0.75);
+  color: var(--ink);
+}
+
+.meta-badge.accent {
+  background: rgba(184, 59, 42, 0.11);
+  border-color: rgba(184, 59, 42, 0.5);
+  color: var(--vermilion-dark);
+}
+
+.citation-box {
+  margin-top: 14px;
+  padding: 9px 12px;
+  background: rgba(44, 30, 22, 0.05);
+  border: 1px dashed rgba(44, 30, 22, 0.35);
+  border-radius: 3px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.citation-page {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--vermilion);
+  font-size: 0.92rem;
+}
+
+.section-heading {
+  margin-top: 18px;
+  margin-bottom: 8px;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(44, 30, 22, 0.22);
+}
+
+.quote-block {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--vermilion);
+  background: rgba(255, 251, 242, 0.76);
+  border-top: 1px solid rgba(44, 30, 22, 0.14);
+  border-right: 1px solid rgba(44, 30, 22, 0.14);
+  border-bottom: 1px solid rgba(44, 30, 22, 0.14);
+  font-family: "Georgia", "Palatino Linotype", var(--font-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.analysis-text {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: var(--ink);
+  text-align: justify;
+  padding: 10px 12px;
+  background: rgba(244, 236, 216, 0.6);
+  border: 1px solid rgba(44, 30, 22, 0.18);
+  border-radius: 3px;
+}
+
+.coords-footer {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(44, 30, 22, 0.2);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+/* ==================== Bottom Navigation Bar ==================== */
+.bottom-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 9px 20px;
+  background: linear-gradient(180deg, #e7d7b6 0%, #dec99f 100%);
+  border-top: 2px solid var(--ink);
+  z-index: 20;
+}
+
+.nav-btn {
+  appearance: none;
+  padding: 6px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: var(--vermilion);
+  border-color: var(--vermilion-dark);
+  color: #fdf8ee;
+}
+
+.nav-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.progress-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 240px;
+  justify-content: center;
+  font-family: var(--font-serif);
+}
+
+.progress-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--parchment);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.progress-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== Responsive Adjustments ==================== */
+@media (max-width: 900px) {
+  .inspector-panel.is-open {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(360px, 92vw);
+    flex: none;
+  }
+
+  .inspector-inner {
+    width: 100%;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .progress-name {
+    display: none;
+  }
+
+  .progress-status {
+    min-width: 80px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar & Filters -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <h1 class="brand-title">魯濱遜漂流記・絕望島考據圖誌</h1>
+        <span class="brand-sub">1719 / 1947 英漢繪本版・二十處空間地標彙編</span>
+      </div>
+
+      <div class="filter-toolbar">
+        <div class="filter-group" role="group" aria-label="分類篩選">
+          <span class="filter-label">分類：</span>
+          <button class="filter-btn active" data-filter-type="category" data-value="all">全部</button>
+          <button class="filter-btn" data-filter-type="category" data-value="自然地形">自然地形</button>
+          <button class="filter-btn" data-filter-type="category" data-value="生存建設">生存建設</button>
+          <button class="filter-btn" data-filter-type="category" data-value="外部威脅">外部威脅</button>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="時期篩選">
+          <span class="filter-label">時期：</span>
+          <button class="filter-btn active" data-filter-type="period" data-value="all">全部</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year1">第1年</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year2_15">第2-15年</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year16_28">第16-28年</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Map + Right Evidence Panel -->
+    <main class="main-stage">
+      <section class="map-viewport" id="map-viewport" aria-label="互動島嶼地圖">
+        <div class="map-controls">
+          <button class="ctrl-btn ctrl-icon-btn" id="zoom-in-btn" title="放大">＋</button>
+          <button class="ctrl-btn ctrl-icon-btn" id="zoom-out-btn" title="縮小">－</button>
+          <span class="zoom-readout" id="zoom-readout">100%</span>
+          <button class="ctrl-btn" id="reset-view-btn" title="重設地圖視角">⟲ 重置視角</button>
+        </div>
+
+        <div class="map-hint">滾輪縮放・按住拖曳平移・點擊朱紅圖釘查看考據</div>
+
+        <svg id="island-svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Parchment Paper Texture & Vignette -->
+            <radialGradient id="parchment-glow" cx="50%" cy="48%" r="62%">
+              <stop offset="0%" stop-color="#f8f2e2" />
+              <stop offset="68%" stop-color="#f4ecd8" />
+              <stop offset="100%" stop-color="#dfd0ae" />
+            </radialGradient>
+
+            <radialGradient id="land-wash" cx="48%" cy="46%" r="55%">
+              <stop offset="0%" stop-color="#efe3c4" />
+              <stop offset="75%" stop-color="#e4d2aa" />
+              <stop offset="100%" stop-color="#d5bf90" />
+            </radialGradient>
+
+            <pattern id="sand-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="3" r="0.7" fill="#7c5d41" opacity="0.48" />
+              <circle cx="8" cy="2" r="0.55" fill="#7c5d41" opacity="0.38" />
+              <circle cx="5" cy="8" r="0.7" fill="#7c5d41" opacity="0.45" />
+              <circle cx="10" cy="10" r="0.55" fill="#7c5d41" opacity="0.35" />
+            </pattern>
+
+            <pattern id="sea-waves" width="44" height="24" patternUnits="userSpaceOnUse">
+              <path d="M2,12 Q9,9 16,12 T30,12" fill="none" stroke="#8b745a" stroke-width="0.5" opacity="0.16" />
+              <path d="M18,22 Q24,19 30,22" fill="none" stroke="#8b745a" stroke-width="0.45" opacity="0.13" />
+            </pattern>
+
+            <pattern id="farmland-hatch" width="10" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+              <line x1="0" y1="3" x2="10" y2="3" stroke="#6f553b" stroke-width="0.8" opacity="0.42" />
+              <line x1="0" y1="7" x2="10" y2="7" stroke="#6f553b" stroke-width="0.6" opacity="0.28" stroke-dasharray="2 2" />
+            </pattern>
+
+            <marker id="current-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 2 L 8 5 L 1 8 L 3 5 Z" fill="#2c1e16" opacity="0.68" />
+            </marker>
+
+            <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#2c1e16" flood-opacity="0.35" />
+            </filter>
+
+            <clipPath id="map-frame-clip">
+              <rect x="20" y="20" width="960" height="760" />
+            </clipPath>
+          </defs>
+
+          <!-- Static Base Background -->
+          <rect x="0" y="0" width="1000" height="800" fill="url(#parchment-glow)" />
+
+          <!-- Zoomable & Pannable World Layer -->
+          <g clip-path="url(#map-frame-clip)">
+            <g id="map-world">
+              <!-- Sea Surface & Subtle Wave Engraving -->
+              <rect x="-400" y="-400" width="1800" height="1600" fill="url(#parchment-glow)" />
+              <rect x="-400" y="-400" width="1800" height="1600" fill="url(#sea-waves)" />
+
+              <!-- Compass Rhumb Lines radiating from SW Compass Rose (105, 685) -->
+              <g stroke="#2c1e16" stroke-width="0.55" opacity="0.13">
+                <line x1="105" y1="685" x2="105" y2="20" />
+                <line x1="105" y1="685" x2="980" y2="685" />
+                <line x1="105" y1="685" x2="790" y2="0" />
+                <line x1="105" y1="685" x2="980" y2="220" />
+                <line x1="105" y1="685" x2="980" y2="450" />
+                <line x1="105" y1="685" x2="430" y2="0" />
+                <line x1="105" y1="685" x2="260" y2="0" />
+                <line x1="105" y1="685" x2="0" y2="420" />
+                <line x1="105" y1="685" x2="0" y2="790" />
+                <line x1="105" y1="685" x2="210" y2="790" />
+              </g>
+
+              <!-- Offshore Shoals (Dashed Shallow Water Contours) -->
+              <g fill="none" stroke="#6b523d" stroke-linecap="round">
+                <!-- Outer Island Shoal Ring -->
+                <path d="M 148,118 Q 208,98 232,140 Q 252,150 328,139 Q 410,152 490,141 Q 560,134 662,162 Q 758,195 804,250 Q 836,330 824,424 Q 808,522 770,598 Q 730,642 640,664 Q 545,670 455,692 Q 358,668 308,632 Q 248,590 206,548 Q 158,498 106,435 Q 118,358 132,302 Q 138,225 128,162 Z"
+                      stroke-width="1" stroke-dasharray="6 5" opacity="0.52" />
+                <!-- Secondary Ripple Ring -->
+                <path d="M 136,105 Q 208,82 238,128 Q 260,136 332,126 Q 414,138 492,126 Q 565,120 674,148 Q 775,184 820,245 Q 854,330 840,428 Q 824,530 784,610 Q 738,658 644,680 Q 546,686 455,708 Q 350,682 296,644 Q 234,602 192,558 Q 142,506 90,438 Q 102,356 116,298 Q 122,220 112,155 Z"
+                      stroke-width="0.7" stroke-dasharray="3 6" opacity="0.34" />
+
+                <!-- SE Shipwreck Sandbank (around 860, 680) -->
+                <ellipse cx="860" cy="680" rx="52" ry="30" transform="rotate(-22 860 680)" fill="#e7d7b4" stroke="#6b523d" stroke-width="1" stroke-dasharray="4 4" opacity="0.88" />
+                <ellipse cx="860" cy="680" rx="52" ry="30" transform="rotate(-22 860 680)" fill="url(#sand-stipple)" stroke="none" opacity="0.9" />
+                <ellipse cx="860" cy="680" rx="68" ry="42" transform="rotate(-22 860 680)" stroke-width="0.85" stroke-dasharray="5 5" opacity="0.52" />
+
+                <!-- East Spanish Wreck Reef (around 880, 460) -->
+                <ellipse cx="880" cy="460" rx="42" ry="28" transform="rotate(14 880 460)" stroke-width="1" stroke-dasharray="4 4" opacity="0.62" />
+                <ellipse cx="880" cy="460" rx="56" ry="38" transform="rotate(14 880 460)" stroke-width="0.75" stroke-dasharray="3 5" opacity="0.4" />
+
+                <!-- NE English Ship Anchorage Bay Arc (around 900, 180) -->
+                <ellipse cx="900" cy="180" rx="48" ry="30" transform="rotate(-15 900 180)" stroke-width="0.9" stroke-dasharray="5 4" opacity="0.48" />
+              </g>
+
+              <!-- Shipwreck & Reef Mini Cartographic Illustrations -->
+              <!-- SE Shipwreck Broken Hull (near 860, 680) -->
+              <g transform="translate(848, 666)" stroke="#2c1e16" stroke-width="1.1" fill="none" opacity="0.78">
+                <path d="M 0,12 Q 12,17 26,10 L 22,4 L 4,6 Z" fill="#8b6b4d" fill-opacity="0.35" />
+                <line x1="12" y1="6" x2="16" y2="-8" />
+                <line x1="14" y1="-3" x2="23" y2="1" />
+                <path d="M -6,15 Q 6,18 18,15" stroke-width="0.75" />
+              </g>
+              <!-- East Spanish Wreck Jagged Rocks & Mast (near 880, 460) -->
+              <g transform="translate(872, 448)" stroke="#2c1e16" stroke-width="1.1" fill="#cbb791" opacity="0.82">
+                <polygon points="-10,16 -3,4 5,16" />
+                <polygon points="3,18 11,6 18,18" />
+                <polygon points="14,14 21,5 26,14" />
+                <line x1="8" y1="10" x2="15" y2="-4" fill="none" />
+                <line x1="10" y1="2" x2="18" y2="4" fill="none" />
+              </g>
+              <!-- NE Anchorage Tiny Anchor & Sail Icon (near 900, 180) -->
+              <g transform="translate(918, 165)" stroke="#2c1e16" stroke-width="1.1" fill="none" opacity="0.78">
+                <circle cx="0" cy="-6" r="2.2" />
+                <line x1="0" y1="-3.8" x2="0" y2="9" />
+                <line x1="-4" y1="-1" x2="4" y2="-1" />
+                <path d="M -6,5 Q 0,12 6,5" />
+              </g>
+
+              <!-- Ocean Current Arrows (洋流箭頭) -->
+              <g fill="none" stroke="#2c1e16" stroke-width="1.15" stroke-dasharray="7 4" opacity="0.58" marker-end="url(#current-arrow)">
+                <path d="M 70,220 Q 52,320 68,425" />
+                <path d="M 330,725 Q 460,745 585,718" />
+                <path d="M 935,595 Q 945,495 930,395" />
+                <path d="M 650,95 Q 765,112 855,148" />
+              </g>
+              <g font-family="Georgia, serif" font-style="italic" font-size="10" fill="#5c4433" opacity="0.78">
+                <text x="42" y="330" transform="rotate(-84 42 330)">Ocean Current</text>
+                <text x="415" y="746">Strong Tide &amp; Current</text>
+                <text x="948" y="510" transform="rotate(-86 948 510)">East Reef Drift</text>
+                <text x="712" y="96">Homeward Tide</text>
+              </g>
+
+              <!-- ==================== ISLAND LANDMASS ==================== -->
+              <!-- Outer Coastal Wash -->
+              <path d="M 160,130 C 185,118 205,114 218,128 C 228,140 232,158 236,174 C 242,162 252,158 272,158 C 315,156 365,164 410,168 C 460,164 510,152 560,152 C 620,155 690,180 745,212 C 772,228 788,248 792,268 C 805,295 818,342 812,390 C 806,438 800,485 786,532 C 772,578 746,608 720,624 C 680,640 620,648 560,652 C 510,656 480,672 452,672 C 420,672 375,654 335,626 C 295,598 258,566 220,535 C 182,502 135,460 124,424 C 118,395 135,345 148,305 C 156,265 152,210 146,172 C 142,150 148,136 160,130 Z"
+                    fill="url(#land-wash)" stroke="#2c1e16" stroke-width="2.2" stroke-linejoin="round" />
+
+              <!-- Inner Shoreline Ink Line -->
+              <path d="M 164,136 C 186,125 202,122 214,134 C 224,144 230,165 236,184 C 243,169 254,164 274,164 C 316,162 365,170 410,174 C 460,170 510,158 560,158 C 618,161 686,186 740,217 C 766,232 781,250 785,268 C 798,295 810,342 805,390 C 799,436 793,482 779,528 C 765,574 740,602 715,618 C 676,633 618,641 560,645 C 510,649 478,665 452,665 C 422,665 378,648 339,620 C 300,593 262,561 225,530 C 188,498 142,456 131,422 C 125,395 142,346 155,306 C 163,266 159,212 153,174 C 149,154 154,141 164,136 Z"
+                    fill="none" stroke="#6f553b" stroke-width="0.75" opacity="0.6" />
+
+              <!-- Sandy Beaches (Stippled Coastal Strips) -->
+              <g fill="url(#sand-stipple)" opacity="0.9">
+                <!-- Western Footprint Beach & Cannibal Feast Beach -->
+                <path d="M 127,422 Q 160,475 225,530 Q 260,562 296,592 L 308,578 Q 272,548 242,518 Q 180,464 146,416 Z" />
+                <!-- Northern Cannibal & Spaniard Rescue Beach -->
+                <path d="M 485,160 Q 555,154 622,172 L 616,188 Q 555,172 488,176 Z" />
+                <!-- Southern Second Boat Cove Beach -->
+                <path d="M 380,642 Q 450,668 515,650 L 508,634 Q 450,650 388,628 Z" />
+                <!-- NW Cannibal Landing Beach -->
+                <path d="M 155,142 Q 190,124 218,142 L 208,160 Q 186,144 166,158 Z" />
+              </g>
+
+              <!-- ==================== TOPOGRAPHY: CLIFFS, HILLS, VALLEY, STREAMS ==================== -->
+              <!-- Western High Cliffs (view_mainland 170,310) -->
+              <g stroke="#2c1e16" stroke-width="0.9" opacity="0.72" fill="none">
+                <path d="M 156,265 Q 178,285 182,310 Q 182,338 164,358" stroke-width="1.3" />
+                <line x1="158" y1="274" x2="174" y2="278" />
+                <line x1="160" y1="286" x2="178" y2="290" />
+                <line x1="160" y1="298" x2="180" y2="301" />
+                <line x1="158" y1="310" x2="181" y2="312" />
+                <line x1="155" y1="322" x2="178" y2="324" />
+                <line x1="152" y1="335" x2="173" y2="337" />
+                <line x1="150" y1="348" x2="167" y2="350" />
+              </g>
+
+              <!-- Twin Rocky Cliffs around Reserve Cave (330, 390) -->
+              <g stroke="#2c1e16" stroke-width="0.9" opacity="0.68" fill="none">
+                <path d="M 294,368 Q 318,354 342,366" stroke-width="1.2" />
+                <line x1="300" y1="364" x2="304" y2="375" />
+                <line x1="312" y1="360" x2="314" y2="372" />
+                <line x1="324" y1="360" x2="324" y2="372" />
+                <line x1="336" y1="363" x2="333" y2="374" />
+                <path d="M 296,412 Q 326,424 358,410" stroke-width="1.2" />
+                <line x1="305" y1="414" x2="308" y2="403" />
+                <line x1="320" y1="417" x2="321" y2="405" />
+                <line x1="336" y1="416" x2="335" y2="404" />
+                <line x1="349" y1="413" x2="346" y2="402" />
+                <!-- Cave arch glyph -->
+                <path d="M 323,395 A 7,7 0 0 1 337,395 Z" fill="#2c1e16" opacity="0.65" />
+              </g>
+
+              <!-- Inland Lush Valley Hills & Contours (valley_country_house 440,340) -->
+              <g stroke="#4e3928" fill="none" opacity="0.6">
+                <path d="M 392,315 Q 438,292 488,314" stroke-width="1.15" />
+                <path d="M 402,306 L 406,317 M 420,300 L 422,312 M 438,298 L 438,310 M 456,300 L 454,312 M 474,306 L 470,317" stroke-width="0.8" />
+                <ellipse cx="442" cy="342" rx="46" ry="26" fill="#cfd6b4" fill-opacity="0.34" stroke="#68734b" stroke-width="0.7" stroke-dasharray="3 3" />
+              </g>
+
+              <!-- Central-South Lookout Hill (630, 500) & Cave Castle Hill (580, 560) -->
+              <g stroke="#2c1e16" fill="none" opacity="0.7">
+                <!-- Lookout Hill peak & hachures -->
+                <ellipse cx="630" cy="500" rx="28" ry="18" stroke-width="0.95" />
+                <ellipse cx="630" cy="500" rx="42" ry="27" stroke-width="0.65" stroke-dasharray="3 3" />
+                <line x1="630" y1="482" x2="630" y2="473" stroke-width="0.8" />
+                <line x1="646" y1="487" x2="654" y2="480" stroke-width="0.8" />
+                <line x1="658" y1="500" x2="668" y2="500" stroke-width="0.8" />
+                <line x1="646" y1="513" x2="654" y2="520" stroke-width="0.8" />
+                <line x1="614" y1="487" x2="606" y2="480" stroke-width="0.8" />
+                <line x1="602" y1="500" x2="592" y2="500" stroke-width="0.8" />
+                <!-- Cave Castle Cliff & Half-Circle Palisade -->
+                <path d="M 552,550 Q 580,532 608,550" stroke-width="1.2" />
+                <line x1="560" y1="546" x2="562" y2="554" stroke-width="0.8" />
+                <line x1="572" y1="541" x2="573" y2="550" stroke-width="0.8" />
+                <line x1="586" y1="541" x2="585" y2="550" stroke-width="0.8" />
+                <line x1="598" y1="546" x2="596" y2="554" stroke-width="0.8" />
+                <path d="M 567,565 A 13,10 0 0 0 593,565" stroke="#5c3d28" stroke-width="1.5" stroke-dasharray="2.5 2" />
+              </g>
+
+              <!-- Enclosures Pasture (520, 420) & Harvest Farmland (660, 350) -->
+              <g>
+                <rect x="498" y="406" width="44" height="28" rx="4" fill="#d9d4ae" fill-opacity="0.45" stroke="#5c4433" stroke-width="0.9" stroke-dasharray="3 2" />
+                <polygon points="622,332 694,322 708,368 634,378" fill="url(#farmland-hatch)" stroke="#6f553b" stroke-width="0.8" opacity="0.82" />
+              </g>
+
+              <!-- Winding Freshwater Streams & Tidal Creeks -->
+              <g fill="none" stroke="#4f6c73" stroke-linecap="round" opacity="0.82">
+                <!-- Main Central Valley -> SE Creek (700, 610) -->
+                <path d="M 426,348 Q 478,378 518,410 Q 565,442 605,455 Q 658,472 688,530 Q 702,566 702,608 L 718,622" stroke-width="2.2" />
+                <path d="M 426,348 Q 478,378 518,410 Q 565,442 605,455 Q 658,472 688,530 Q 702,566 702,608 L 718,622" stroke="#dce7e2" stroke-width="0.85" />
+                <!-- NW Tidal Stream (between cannibal_landing_cove 190,140 & friday_rescue 260,210) -->
+                <path d="M 235,176 Q 238,205 224,232 Q 214,254 232,276" stroke-width="2.4" />
+                <path d="M 235,176 Q 238,205 224,232 Q 214,254 232,276" stroke="#dce7e2" stroke-width="0.9" />
+                <!-- NE Fresh Water Stream (near mutineers_landing 760,260) -->
+                <path d="M 702,248 Q 732,248 756,258 L 784,262" stroke-width="1.9" />
+                <path d="M 702,248 Q 732,248 756,258 L 784,262" stroke="#dce7e2" stroke-width="0.75" />
+              </g>
+
+              <!-- Decorative Vintage Woodland & Tree Clusters -->
+              <g fill="#6c784e" fill-opacity="0.32" stroke="#3c2b1e" stroke-width="0.85" opacity="0.76">
+                <!-- Pirogue cedar grove (near 340,600) -->
+                <circle cx="318" cy="586" r="6" /><circle cx="328" cy="579" r="7" /><circle cx="342" cy="582" r="5.5" />
+                <line x1="328" y1="586" x2="328" y2="594" />
+                <!-- Valley trees (near 440,340) -->
+                <circle cx="408" cy="348" r="5.5" /><circle cx="420" cy="356" r="5" /><circle cx="468" cy="348" r="6" />
+                <!-- Scout tree (near 410,200) -->
+                <circle cx="400" cy="194" r="6.5" /><circle cx="418" cy="192" r="5.5" />
+                <!-- First night tree (near 700,610) -->
+                <circle cx="678" cy="602" r="6" /><circle cx="688" cy="596" r="5" />
+                <!-- Inland forest patches -->
+                <circle cx="366" cy="272" r="6" /><circle cx="378" cy="268" r="7" /><circle cx="388" cy="275" r="5.5" />
+                <circle cx="520" cy="285" r="5.5" /><circle cx="532" cy="280" r="6.5" /><circle cx="543" cy="288" r="5" />
+              </g>
+
+              <!-- Tiny Bare Footprint Motif on Footprint Beach (near 240, 520) -->
+              <g transform="translate(226, 514) rotate(-25)" fill="#5c4433" opacity="0.58">
+                <ellipse cx="0" cy="0" rx="2.3" ry="4.2" />
+                <circle cx="-2.2" cy="-5.2" r="0.8" />
+                <circle cx="-0.7" cy="-5.8" r="0.7" />
+                <circle cx="0.8" cy="-5.7" r="0.65" />
+                <circle cx="2.1" cy="-5.1" r="0.6" />
+              </g>
+
+              <!-- Narrative Chronological Trail (dashed subtle path across visible landmarks) -->
+              <path id="narrative-trail" d="" fill="none" stroke="#b83b2a" stroke-width="1.25" stroke-dasharray="4 4" opacity="0.34" pointer-events="none" />
+
+              <!-- Dynamic Landmark Pins Container -->
+              <g id="pins-layer"></g>
+            </g>
+          </g>
+
+          <!-- ==================== STATIC CARTOGRAPHIC OVERLAYS (FRAME, CARTOUCHE, COMPASS, SCALE) ==================== -->
+          <!-- Top-Left Vintage Cartouche -->
+          <g transform="translate(32, 30)">
+            <rect x="0" y="0" width="166" height="66" rx="4" fill="#f4ecd8" fill-opacity="0.92" stroke="#2c1e16" stroke-width="1.5" />
+            <rect x="4" y="4" width="158" height="58" rx="2" fill="none" stroke="#2c1e16" stroke-width="0.7" />
+            <text x="83" y="24" text-anchor="middle" font-family="Georgia, serif" font-size="11.5" font-weight="bold" letter-spacing="1.4" fill="#2c1e16">ISLAND OF DESPAIR</text>
+            <line x1="22" y1="31" x2="144" y2="31" stroke="#b83b2a" stroke-width="1" />
+            <text x="83" y="45" text-anchor="middle" font-family="Noto Serif TC, Georgia, serif" font-size="10.5" font-weight="bold" fill="#5c4433">魯濱遜孤島海圖</text>
+            <text x="83" y="57" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="8.5" fill="#7c634d">Lat. 9°22' N · Anno 1659–1687</text>
+          </g>
+
+          <!-- Bottom-Left 16-Point Compass Rose (105, 685) -->
+          <g transform="translate(105, 685)" opacity="0.92">
+            <circle cx="0" cy="0" r="52" fill="#f4ecd8" fill-opacity="0.68" stroke="#2c1e16" stroke-width="1.1" />
+            <circle cx="0" cy="0" r="46" fill="none" stroke="#2c1e16" stroke-width="0.7" />
+            <circle cx="0" cy="0" r="14" fill="none" stroke="#2c1e16" stroke-width="0.8" />
+            <!-- Minor Diagonal Points -->
+            <g stroke="#2c1e16" stroke-width="0.75">
+              <polygon points="0,-36 5,-10 0,-14 -5,-10" transform="rotate(45)" fill="#2c1e16" opacity="0.55" />
+              <polygon points="0,-36 5,-10 0,-14 -5,-10" transform="rotate(135)" fill="#2c1e16" opacity="0.55" />
+              <polygon points="0,-36 5,-10 0,-14 -5,-10" transform="rotate(225)" fill="#2c1e16" opacity="0.55" />
+              <polygon points="0,-36 5,-10 0,-14 -5,-10" transform="rotate(315)" fill="#2c1e16" opacity="0.55" />
+            </g>
+            <!-- Cardinal Points -->
+            <g stroke="#2c1e16" stroke-width="0.85">
+              <!-- North (Vermilion Accent) -->
+              <polygon points="0,-46 7,-12 0,0" fill="#b83b2a" />
+              <polygon points="0,-46 -7,-12 0,0" fill="#8f2a1c" />
+              <!-- South -->
+              <polygon points="0,46 7,12 0,0" fill="#2c1e16" />
+              <polygon points="0,46 -7,12 0,0" fill="#f4ecd8" />
+              <!-- East -->
+              <polygon points="46,0 12,7 0,0" fill="#2c1e16" />
+              <polygon points="46,0 12,-7 0,0" fill="#f4ecd8" />
+              <!-- West -->
+              <polygon points="-46,0 -12,-7 0,0" fill="#2c1e16" />
+              <polygon points="-46,0 -12,7 0,0" fill="#f4ecd8" />
+            </g>
+            <circle cx="0" cy="0" r="4" fill="#f4ecd8" stroke="#2c1e16" stroke-width="1" />
+            <text x="0" y="-56" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="bold" fill="#b83b2a">N</text>
+            <text x="0" y="64" text-anchor="middle" font-family="Georgia, serif" font-size="9.5" font-weight="bold" fill="#2c1e16">S</text>
+            <text x="59" y="3.5" text-anchor="middle" font-family="Georgia, serif" font-size="9.5" font-weight="bold" fill="#2c1e16">E</text>
+            <text x="-59" y="3.5" text-anchor="middle" font-family="Georgia, serif" font-size="9.5" font-weight="bold" fill="#2c1e16">W</text>
+          </g>
+
+          <!-- Bottom Scale Bar (590, 748) -->
+          <g transform="translate(530, 738)">
+            <rect x="-12" y="-14" width="184" height="38" rx="3" fill="#f4ecd8" fill-opacity="0.88" stroke="#2c1e16" stroke-width="0.9" />
+            <text x="80" y="-2" text-anchor="middle" font-family="Noto Serif TC, Georgia, serif" font-size="9.5" font-weight="bold" fill="#2c1e16">比例尺 · SCALE OF LEAGUES</text>
+            <g stroke="#2c1e16" stroke-width="1">
+              <rect x="5" y="4" width="50" height="6" fill="#2c1e16" />
+              <rect x="55" y="4" width="50" height="6" fill="#f4ecd8" />
+              <rect x="105" y="4" width="50" height="6" fill="#2c1e16" />
+            </g>
+            <g font-family="Georgia, serif" font-size="8.5" fill="#2c1e16" text-anchor="middle">
+              <text x="5" y="20">0</text>
+              <text x="55" y="20">1</text>
+              <text x="105" y="20">2</text>
+              <text x="155" y="20">3 Leagues</text>
+            </g>
+          </g>
+
+          <!-- Double-Ruled Antique Cartographic Border & Degree Ticks -->
+          <g pointer-events="none">
+            <rect x="12" y="12" width="976" height="776" fill="none" stroke="#2c1e16" stroke-width="2.2" />
+            <rect x="20" y="20" width="960" height="760" fill="none" stroke="#2c1e16" stroke-width="1" />
+            <!-- Alternating Degree Segments along Top & Bottom -->
+            <g fill="#2c1e16" opacity="0.82">
+              <rect x="120" y="12" width="80" height="8" /><rect x="280" y="12" width="80" height="8" />
+              <rect x="440" y="12" width="80" height="8" /><rect x="600" y="12" width="80" height="8" />
+              <rect x="760" y="12" width="80" height="8" />
+              <rect x="120" y="780" width="80" height="8" /><rect x="280" y="780" width="80" height="8" />
+              <rect x="440" y="780" width="80" height="8" /><rect x="600" y="780" width="80" height="8" />
+              <rect x="760" y="780" width="80" height="8" />
+              <rect x="12" y="100" width="8" height="80" /><rect x="12" y="260" width="8" height="80" />
+              <rect x="12" y="420" width="8" height="80" /><rect x="12" y="580" width="8" height="80" />
+              <rect x="980" y="100" width="8" height="80" /><rect x="980" y="260" width="8" height="80" />
+              <rect x="980" y="420" width="8" height="80" /><rect x="980" y="580" width="8" height="80" />
+            </g>
+            <!-- Corner Squares -->
+            <rect x="12" y="12" width="8" height="8" fill="#b83b2a" />
+            <rect x="980" y="12" width="8" height="8" fill="#b83b2a" />
+            <rect x="12" y="780" width="8" height="8" fill="#b83b2a" />
+            <rect x="980" y="780" width="8" height="8" fill="#b83b2a" />
+          </g>
+        </svg>
+      </section>
+
+      <!-- Right Slide-Out Evidence Panel -->
+      <aside class="inspector-panel" id="inspector-panel" aria-label="地標考據資訊面板">
+        <div class="inspector-inner" id="inspector-content">
+          <!-- Populated dynamically when a landmark is selected -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Landmark Navigation Bar -->
+    <footer class="bottom-nav">
+      <button class="nav-btn" id="prev-btn">◀ 上一個地標</button>
+      <div class="progress-status">
+        <span class="progress-count" id="progress-count">0 / 20</span>
+        <span class="progress-name" id="progress-name">請點選地圖上的地標或按「下一個地標」</span>
+      </div>
+      <button class="nav-btn" id="next-btn">下一個地標 ▶</button>
+    </footer>
+  </div>
+
+  <!-- Embedded Offline Data (Ensures 100% file:// zero-CORS compatibility) -->
+  <script id="locations-data" type="application/json">
+[
+  {
+    "id": "shipwreck",
+    "name": "沉船觸礁處",
+    "chapter": "無章節（本書第 2 頁）",
+    "page": "p. 5",
+    "year": 1,
+    "period": "year1",
+    "category": "外部威脅",
+    "coords": [860, 680],
+    "quote": "The ship was damaged by the huge waves. It finally stuck on a sand bank and began to break up.",
+    "analysis": "這場海上觸礁標誌魯濱遜與文明世界的強制斷裂。他雖在狂濤中險些滅頂，卻也因船體卡在淺灘沙洲而得以多次返船搶救工具與糧食，成為後續荒島空間開發的物質起點。"
+  },
+  {
+    "id": "the_creek",
+    "name": "登陸小溪與首夜棲息大樹",
+    "chapter": "無章節（本書第 9–10 頁）",
+    "page": "p. 12",
+    "year": 1,
+    "period": "year1",
+    "category": "自然地形",
+    "coords": [700, 610],
+    "quote": "He soon found a stream of fresh water. He lay flat on the ground, put his face down to the water and drank as much as he wanted.",
+    "analysis": "脫離海岸後發現的淡水溪流與緊鄰的可棲大樹（第 13 頁），解決了魯濱遜首日的生理與安全危機。從恐懼野獸而攀樹夜宿，到隔日平靜遠望海面，顯示他逐步從驚慌轉向冷靜求生。"
+  },
+  {
+    "id": "cave_castle",
+    "name": "洞穴與雙層木柵堡壘",
+    "chapter": "無章節（本書第 29 頁）",
+    "page": "p. 32",
+    "year": 1,
+    "period": "year1",
+    "category": "生存建設",
+    "coords": [580, 560],
+    "quote": "There was a small level space in front of his cave. Around this flat space he put a half circle of heavy posts. He tied the posts together with an iron chain which he had brought over from the ship.",
+    "analysis": "擴鑿山壁洞穴並以重木柱與鐵鏈圍成半圓柵欄、搭配可抽拉木梯，象徵魯濱遜建立永久核心領地。此防禦型居所將自然山壁轉化為可控城堡，賦予他在孤島上初步的秩序感與安全感。"
+  },
+  {
+    "id": "lookout_hill",
+    "name": "初次瞭望高地",
+    "chapter": "無章節（本書第 18 頁）",
+    "page": "p. 21",
+    "year": 1,
+    "period": "year1",
+    "category": "自然地形",
+    "coords": [630, 500],
+    "quote": "He set out to explore his surroundings. He climbed to the top of a small hill from where he could see almost all the island.",
+    "analysis": "攜槍登上小山頂端俯瞰全島，使魯濱遜首次掌握整座島嶼的地理邊界與孤立處境。視覺掌控雖揭露荒島無人煙的殘酷現實，卻也促使他收起絕望，在當晚著手搭建臨時遮蔽所。"
+  },
+  {
+    "id": "valley_country_house",
+    "name": "內陸肥沃山谷與鄉間別墅",
+    "chapter": "無章節（本書第 43 頁）",
+    "page": "p. 46",
+    "year": 2,
+    "period": "year2_15",
+    "category": "自然地形",
+    "coords": [440, 340],
+    "quote": "After he was well again, Robinson Crusoe went to explore a new part of the island. He found some large melons growing on the ground. Then he found some wild grapes.",
+    "analysis": "大病初癒後深入內陸新地帶，發現甜瓜與野生葡萄（本簡編版未建鄉間別墅，側重採集曬乾度過雨季）。這場空間拓展讓魯濱遜從被動求生轉向儲備資源，心理上也建立更深的情感連結。"
+  },
+  {
+    "id": "enclosures",
+    "name": "牧羊圍欄",
+    "chapter": "無章節（本書第 90 頁）",
+    "page": "p. 93",
+    "year": 11,
+    "period": "year2_15",
+    "category": "生存建設",
+    "coords": [520, 420],
+    "quote": "For a long time after this, Robinson Crusoe gave up all thoughts of leaving the island. He was busy every day. He fed his goats, worked in his garden, looked after his fruit trees and lived the life of a farmer.",
+    "analysis": "從早期馴養小羊發展為飼養羊群、製作奶油乳酪的農牧生活（插圖可見木柵圍欄）。此處象徵魯濱遜徹底放下離島執念，將荒島內化為自給自足的家園，心態由流亡囚徒轉為「島嶼之王」。"
+  },
+  {
+    "id": "pirogue_site",
+    "name": "獨木舟造船處",
+    "chapter": "無章節（本書第 65 頁）",
+    "page": "p. 68",
+    "year": 5,
+    "period": "year2_15",
+    "category": "生存建設",
+    "coords": [340, 600],
+    "quote": "Robinson Crusoe spent the next few weeks working on his boat. He used the carpenter's tools which he had found on the ship. With hammer and chisel he gradually hollowed out the huge log and made a strong boat.",
+    "analysis": "效法南洋原住民以杉木鑿造大型獨木舟，展現他高度的技術意志與逃離渴望。然而成舟過重無法下水且挖渠失敗，迫使他深刻反省盲目擴張的代價，並從挫敗中學會量力與務實規劃。"
+  },
+  {
+    "id": "footprint_beach",
+    "name": "神祕赤足腳印沙灘",
+    "chapter": "無章節（本書第 94 頁）",
+    "page": "p. 97",
+    "year": 15,
+    "period": "year2_15",
+    "category": "外部威脅",
+    "coords": [240, 520],
+    "quote": "One day, while returning home along the shore, Robinson Crusoe saw his dog smelling at something. He stepped over to the spot and looked. His heart almost stopped beating. There, plainly printed in the sand was the mark of a bare human foot.",
+    "analysis": "沙灘上的單一赤足印瞬間瓦解魯濱遜長久建立的孤島主權與平靜心境。在恐懼與反覆比對之下，他從「孤獨的統治者」退回「被窺伺的獵物」，並開始補強雙出口防禦與備用洞穴。"
+  },
+  {
+    "id": "friday_rescue",
+    "name": "解救星期五戰場",
+    "chapter": "無章節（本書第 128 頁）",
+    "page": "p. 131",
+    "year": 25,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [260, 210],
+    "quote": "The escaped prisoner swam to a place not far from where Robinson Crusoe was hiding. Crusoe determined to save this poor fellow and rushed down the hillside.",
+    "analysis": "在潮漲小溪旁的戰場主動出擊擊退追兵、救下逃亡俘虜，象徵魯濱遜從長年被動防禦轉向武力干預。收留「星期五」終結了二十餘年的孤寂，也開啟了跨文化協作與主僕社群重建的新階段。"
+  },
+  {
+    "id": "view_mainland",
+    "name": "遠眺大陸觀測點",
+    "chapter": "無章節（本書第 108 頁）",
+    "page": "p. 111",
+    "year": 23,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [170, 310],
+    "quote": "Crusoe hardly dared to move. He lay and watched them, wondering why they came to this lonely island for a feast. After some time the savages got into their canoes and went away towards the mainland.",
+    "analysis": "伏臥於備用洞穴外崖邊石架瞭望台（第 109 頁），親見食人族乘獨木舟朝大陸方向離去。此高地讓他從恐懼的窺視者逐步轉為戰略觀察者，並明確確立日後造舟航向大陸尋求歸途的目標。"
+  },
+  {
+    "id": "reserve_cave",
+    "name": "雙崖備用洞穴",
+    "chapter": "無章節（本書第 101 頁）",
+    "page": "p. 104",
+    "year": 18,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [330, 390],
+    "quote": "He wanted to have an extra cave in reserve, in case he had to leave the first one. He found one between two steep rocky cliffs.",
+    "analysis": "因赤足印引發的危機感，魯濱遜在兩座陡峭岩壁之間覓得隱蔽的第二洞穴作備援據點。從單一堡壘擴展為多點縱深防禦，反映他從恐慌退縮轉為理性評估退路的戰略心態。"
+  },
+  {
+    "id": "cannibal_feast_beach",
+    "name": "食人族人骨營火海灘",
+    "chapter": "無章節（本書第 110 頁）",
+    "page": "p. 113",
+    "year": 23,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [140, 420],
+    "quote": "The fire was still smoking when Robinson Crusoe returned. He went over and examined it carefully. His eyes opened wide with a feeling of horror. Those were human bones!",
+    "analysis": "食人族離去後，魯濱遜持雙槍踏上餘煙未散的沙灘檢視人骨殘骸。此空間徹底粉碎孤島的田園幻想，使他的心理焦慮具體化為明確敵意與道德震驚，從此進入高度戒備的備戰期。"
+  },
+  {
+    "id": "spanish_wreck",
+    "name": "西班牙寶船觸礁處",
+    "chapter": "無章節（本書第 115 頁）",
+    "page": "p. 118",
+    "year": 24,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [880, 460],
+    "quote": "When he came near, he saw that the ship was of the Spanish type. It was a Spanish treasure ship. They were probably taking back to Spain gold, silver and precious stones which they had captured in the South American wars.",
+    "analysis": "暴風夜後划舟登上東部礁岩間的西班牙沉船，雖載滿金銀珠寶卻無一人生還。他在船上只救回一隻飢餓的狗與水手衣物，這處外海殘骸映照出他對同伴交流的深切渴望與孤獨現實。"
+  },
+  {
+    "id": "cannibal_landing_cove",
+    "name": "食人族登陸點",
+    "chapter": "無章節（本書第 125 頁）",
+    "page": "p. 128",
+    "year": 25,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [190, 140],
+    "quote": "He ran up to a high place and knelt down beside some rocks. Sure enough, there were some canoes on the far side of a small stream that was quite wide when the tide was in.",
+    "analysis": "受忠犬警示後持槍劍登高俯視，見食人族獨木舟停泊在漲潮變寬的小溪對岸，並於沙灘生火狂舞準備宰殺俘虜。這道潮汐溪流構成天然防線，也成為魯濱遜打破沉默、介入島嶼衝突的導火線。"
+  },
+  {
+    "id": "second_boat_yard",
+    "name": "雙人合造大船工地",
+    "chapter": "無章節（本書第 138 頁）",
+    "page": "p. 141",
+    "year": 26,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [450, 650],
+    "quote": "Robinson Crusoe's chief ambition was to reach the mainland. He felt sure that once he knew where the mainland was, he would be more likely to sight a large sailing ship which would take him home. With Friday's help he set to work to make a fine large boat.",
+    "analysis": "有別於早年獨力造舟的挫敗，此次魯濱遜與星期五分工合作，結合原住民鑿木經驗與歐洲木匠工具、船舵風帆。此造船工地標誌雙人社群的技術融合，也象徵重返文明的希望再度點燃。"
+  },
+  {
+    "id": "friday_scout_tree",
+    "name": "星期五登樹偵察點",
+    "chapter": "無章節（本書第 144 頁）",
+    "page": "p. 147",
+    "year": 27,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [410, 200],
+    "quote": "Before they showed themselves on the shore, Friday decided to climb a tree. He wanted to estimate the number of their enemies. He wanted to see in which direction they were going and where they would land and light their fires.",
+    "analysis": "面對大批敵舟逼近，星期五搶在現身前靈敏攀上高樹偵察敵數與登陸點。不同於魯濱遜首夜攀樹避難的被動姿態，此高處已轉化為主動情報哨站，展現主僕並肩作戰的默契與主導權。"
+  },
+  {
+    "id": "spaniard_rescue_rocks",
+    "name": "岩礁伏擊與解救西班牙人戰場",
+    "chapter": "無章節（本書第 149 頁）",
+    "page": "p. 152",
+    "year": 27,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [550, 170],
+    "quote": "Crusoe and Friday crept over behind some protecting rocks. They took careful aim and fired.",
+    "analysis": "兩人潛行至海岸掩護岩礁後方架槍齊射，憑藉火器聲威瓦解二十餘名食人族並救下被綁白人西班牙水手。此戰役意味魯濱遜正式以「島嶼守護者」身分重塑權力秩序，徹底扭轉荒島安全局勢。"
+  },
+  {
+    "id": "harvest_farmland",
+    "name": "四人協作豐收農田",
+    "chapter": "無章節（本書第 166 頁）",
+    "page": "p. 169",
+    "year": 27,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [660, 350],
+    "quote": "Robinson Crusoe now had plenty of people to help him. At harvest time they brought in two hundred and twenty bushels of grain. This made Crusoe feel quite proud, as if he were an expert farmer!",
+    "analysis": "救回星期五父親與西班牙人後，荒島從單人求生場域演變為四人協作的微型社會。單季收穫二百二十蒲式耳穀物的龐大產量，不僅消除糧荒隱憂，更令魯濱遜油然生出如熟練莊園主般的自豪。"
+  },
+  {
+    "id": "mutineers_landing",
+    "name": "叛變水手登陸點",
+    "chapter": "無章節（本書第 172 頁）",
+    "page": "p. 175",
+    "year": 28,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [760, 260],
+    "quote": "On a moonlight night Robinson Crusoe and the officers surrounded the sailors who had come ashore to get fresh water. They forced them to agree to work peacefully and honestly on the ship until they returned to England.",
+    "analysis": "英國船叛變水手先將船長押解登島，隨後又於月夜上岸取水卻反遭包圍制伏。這處海岸將島嶼對外部威脅的防禦延伸至文明內部的背叛衝突，並藉由主場優勢使魯濱遜掌握返鄉船隻的控制權。"
+  },
+  {
+    "id": "english_ship_anchorage",
+    "name": "英國商船泊地與啟航歸國海灣",
+    "chapter": "無章節（本書第 177 頁）",
+    "page": "p. 180",
+    "year": 28,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [900, 180],
+    "quote": "When the tide was high the ship started on the homeward voyage. In the light of the setting sun they waved a last \"Good-bye\" to their island",
+    "analysis": "趁漲潮自海灣揚帆啟航，魯濱遜攜星期五與犬貓鸚鵡及金銀財寶於夕陽下揮別孤島。歷經近二十八年的空間開拓與心靈試煉，荒島最終從流放囚籠昇華為重塑生命勇氣的故土。"
+  }
+]
+  </script>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      const PERIOD_LABELS = {
+        year1: "第 1 年（初登孤島）",
+        year2_15: "第 2–15 年（墾殖與轉折）",
+        year16_28: "第 16–28 年（危機與獲救）",
+      };
+
+      const LABEL_PLACEMENTS = {
+        shipwreck: { dx: 0, dy: 22, anchor: "middle" },
+        the_creek: { dx: 14, dy: 18, anchor: "start" },
+        cave_castle: { dx: -12, dy: 18, anchor: "end" },
+        lookout_hill: { dx: 14, dy: 4, anchor: "start" },
+        valley_country_house: { dx: 0, dy: -16, anchor: "middle" },
+        enclosures: { dx: 14, dy: 4, anchor: "start" },
+        pirogue_site: { dx: -14, dy: 4, anchor: "end" },
+        footprint_beach: { dx: -14, dy: 16, anchor: "end" },
+        friday_rescue: { dx: 14, dy: 14, anchor: "start" },
+        view_mainland: { dx: 14, dy: -10, anchor: "start" },
+        reserve_cave: { dx: -14, dy: 4, anchor: "end" },
+        cannibal_feast_beach: { dx: 14, dy: 12, anchor: "start" },
+        spanish_wreck: { dx: 0, dy: 22, anchor: "middle" },
+        cannibal_landing_cove: { dx: 14, dy: -12, anchor: "start" },
+        second_boat_yard: { dx: 0, dy: 22, anchor: "middle" },
+        friday_scout_tree: { dx: 0, dy: -16, anchor: "middle" },
+        spaniard_rescue_rocks: { dx: 14, dy: -10, anchor: "start" },
+        harvest_farmland: { dx: 14, dy: 4, anchor: "start" },
+        mutineers_landing: { dx: -14, dy: -10, anchor: "end" },
+        english_ship_anchorage: { dx: 0, dy: 22, anchor: "middle" },
+      };
+
+      const state = {
+        locations: [],
+        filtered: [],
+        category: "all",
+        period: "all",
+        selectedId: null,
+        view: { scale: 1, tx: 0, ty: 0 },
+        animId: null,
+        dragging: false,
+        dragMoved: false,
+        dragStartClient: { x: 0, y: 0 },
+        dragStartView: { tx: 0, ty: 0 },
+      };
+
+      const svg = document.getElementById("island-svg");
+      const mapViewport = document.getElementById("map-viewport");
+      const mapWorld = document.getElementById("map-world");
+      const pinsLayer = document.getElementById("pins-layer");
+      const narrativeTrail = document.getElementById("narrative-trail");
+      const inspectorPanel = document.getElementById("inspector-panel");
+      const inspectorContent = document.getElementById("inspector-content");
+      const zoomReadout = document.getElementById("zoom-readout");
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+      const progressCount = document.getElementById("progress-count");
+      const progressName = document.getElementById("progress-name");
+
+      function loadEmbeddedData() {
+        const raw = document.getElementById("locations-data").textContent;
+        return JSON.parse(raw);
+      }
+
+      async function initData() {
+        let data = loadEmbeddedData();
+        if (window.location.protocol !== "file:") {
+          try {
+            const resp = await fetch("locations.json", { cache: "no-store" });
+            if (resp.ok) {
+              data = await resp.json();
+            }
+          } catch (_) {
+            // Fall back to embedded data cleanly
+          }
+        }
+        state.locations = data;
+        applyFilters(false);
+      }
+
+      function applyViewTransform() {
+        const { scale, tx, ty } = state.view;
+        mapWorld.setAttribute("transform", `translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) scale(${scale.toFixed(4)})`);
+        zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function cancelAnimation() {
+        if (state.animId !== null) {
+          cancelAnimationFrame(state.animId);
+          state.animId = null;
+        }
+      }
+
+      function clampView(scale, tx, ty) {
+        const clampedScale = Math.min(4.2, Math.max(0.85, scale));
+        const minTx = 1000 * (1 - clampedScale) - 220;
+        const maxTx = 220;
+        const minTy = 800 * (1 - clampedScale) - 180;
+        const maxTy = 180;
+        return {
+          scale: clampedScale,
+          tx: Math.min(maxTx, Math.max(minTx, tx)),
+          ty: Math.min(maxTy, Math.max(minTy, ty)),
+        };
+      }
+
+      function animateViewTo(targetScale, targetTx, targetTy, duration = 420) {
+        cancelAnimation();
+        const start = { ...state.view };
+        const end = clampView(targetScale, targetTx, targetTy);
+        const startTime = performance.now();
+
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          state.view.scale = start.scale + (end.scale - start.scale) * ease;
+          state.view.tx = start.tx + (end.tx - start.tx) * ease;
+          state.view.ty = start.ty + (end.ty - start.ty) * ease;
+          applyViewTransform();
+          if (t < 1) {
+            state.animId = requestAnimationFrame(step);
+          } else {
+            state.animId = null;
+          }
+        }
+        state.animId = requestAnimationFrame(step);
+      }
+
+      function focusOnCoords([x, y], minZoom = 1.65) {
+        const targetScale = Math.max(state.view.scale, minZoom);
+        const targetTx = 500 - x * targetScale;
+        const targetTy = 400 - y * targetScale;
+        animateViewTo(targetScale, targetTx, targetTy, 460);
+      }
+
+      function clientToSvg(clientX, clientY) {
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return { x: 500, y: 400 };
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const res = pt.matrixTransform(ctm.inverse());
+        return { x: res.x, y: res.y };
+      }
+
+      function zoomAtSvgPoint(svgX, svgY, factor) {
+        cancelAnimation();
+        const nextScale = Math.min(4.2, Math.max(0.85, state.view.scale * factor));
+        const ratio = nextScale / state.view.scale;
+        const nextTx = svgX - (svgX - state.view.tx) * ratio;
+        const nextTy = svgY - (svgY - state.view.ty) * ratio;
+        state.view = clampView(nextScale, nextTx, nextTy);
+        applyViewTransform();
+      }
+
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function renderPins() {
+        pinsLayer.innerHTML = "";
+        const trailPts = [];
+
+        state.filtered.forEach((loc, idx) => {
+          const [x, y] = loc.coords;
+          trailPts.push(`${x},${y}`);
+          const isActive = loc.id === state.selectedId;
+          const placement = LABEL_PLACEMENTS[loc.id] || { dx: 12, dy: 4, anchor: "start" };
+
+          const g = createSvgEl("g", {
+            class: `landmark-pin${isActive ? " is-active" : ""}`,
+            "data-id": loc.id,
+            transform: `translate(${x}, ${y})`,
+            tabindex: "0",
+            role: "button",
+            "aria-label": `${loc.name}（${loc.page}）`,
+          });
+
+          // Pulse halo for active pin
+          const halo = createSvgEl("circle", {
+            class: "pin-halo",
+            cx: 0,
+            cy: -8,
+            r: 12,
+          });
+          g.appendChild(halo);
+
+          // Pin marker group
+          const marker = createSvgEl("g", {
+            class: "pin-marker",
+            filter: "url(#soft-shadow)",
+          });
+
+          // Classic cartographic teardrop pin in vermilion #b83b2a
+          const pinShape = createSvgEl("path", {
+            d: "M 0,0 C -5,-6 -9,-11 -9,-16 A 9,9 0 1 1 9,-16 C 9,-11 5,-6 0,0 Z",
+            fill: isActive ? "#8f2a1c" : "#b83b2a",
+            stroke: "#2c1e16",
+            "stroke-width": isActive ? "1.6" : "1.2",
+          });
+          marker.appendChild(pinShape);
+
+          const innerDot = createSvgEl("circle", {
+            cx: 0,
+            cy: -16,
+            r: 4.4,
+            fill: "#f4ecd8",
+            stroke: "#2c1e16",
+            "stroke-width": "0.6",
+          });
+          marker.appendChild(innerDot);
+
+          const numText = createSvgEl("text", {
+            x: 0,
+            y: -13.6,
+            "text-anchor": "middle",
+            "font-family": "Georgia, serif",
+            "font-size": "6.8",
+            "font-weight": "bold",
+            fill: "#2c1e16",
+          });
+          numText.textContent = String(idx + 1);
+          marker.appendChild(numText);
+
+          g.appendChild(marker);
+
+          // Non-overlapping Label
+          const textEl = createSvgEl("text", {
+            class: "pin-label-text",
+            x: placement.dx,
+            y: placement.dy,
+            "text-anchor": placement.anchor,
+          });
+          textEl.textContent = loc.name;
+
+          // Append temporarily or measure using character width for crisp pill bg
+          const charWidth = 10.8;
+          const boxW = loc.name.length * charWidth + 10;
+          const boxH = 16;
+          let boxX = placement.dx - 5;
+          if (placement.anchor === "end") {
+            boxX = placement.dx - boxW + 5;
+          } else if (placement.anchor === "middle") {
+            boxX = placement.dx - boxW / 2;
+          }
+          const boxY = placement.dy - 11.5;
+
+          const bgRect = createSvgEl("rect", {
+            class: "pin-label-bg",
+            x: boxX.toFixed(1),
+            y: boxY.toFixed(1),
+            width: boxW.toFixed(1),
+            height: boxH,
+          });
+
+          g.appendChild(bgRect);
+          g.appendChild(textEl);
+
+          g.addEventListener("click", (e) => {
+            if (state.dragMoved) return;
+            e.stopPropagation();
+            selectLandmark(loc.id, false);
+          });
+
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectLandmark(loc.id, true);
+            }
+          });
+
+          pinsLayer.appendChild(g);
+        });
+
+        narrativeTrail.setAttribute("d", trailPts.length > 1 ? `M ${trailPts.join(" L ")}` : "");
+      }
+
+      function renderInspector(loc) {
+        if (!loc) {
+          inspectorPanel.classList.remove("is-open");
+          return;
+        }
+
+        const idx = state.filtered.findIndex((d) => d.id === loc.id);
+        const orderBadge = idx >= 0 ? `第 ${idx + 1} 站 / 共 ${state.filtered.length} 站` : loc.id;
+
+        inspectorContent.innerHTML = `
+          <div class="inspector-header">
+            <div>
+              <div class="inspector-kicker">${orderBadge} · ${loc.id.toUpperCase()}</div>
+              <h2 class="inspector-title">${escapeHtml(loc.name)}</h2>
+            </div>
+            <button class="close-panel-btn" id="close-panel-btn" title="關閉面板" aria-label="關閉面板">✕</button>
+          </div>
+
+          <div class="badge-row">
+            <span class="meta-badge accent">登島第 ${loc.year} 年</span>
+            <span class="meta-badge">${escapeHtml(PERIOD_LABELS[loc.period] || loc.period)}</span>
+            <span class="meta-badge">${escapeHtml(loc.category)}</span>
+          </div>
+
+          <div class="citation-box">
+            <span>${escapeHtml(loc.chapter)}</span>
+            <span class="citation-page">PDF ${escapeHtml(loc.page)}</span>
+          </div>
+
+          <div class="section-heading">文本原句考據</div>
+          <blockquote class="quote-block">“${escapeHtml(loc.quote)}”</blockquote>
+
+          <div class="section-heading">空間開發與心理轉折解析</div>
+          <p class="analysis-text">${escapeHtml(loc.analysis)}</p>
+
+          <div class="coords-footer">
+            <span>島圖相對座標：[${loc.coords[0]}, ${loc.coords[1]}]</span>
+            <span>畫布尺度：1000 × 800</span>
+          </div>
+        `;
+
+        document.getElementById("close-panel-btn").addEventListener("click", () => {
+          state.selectedId = null;
+          inspectorPanel.classList.remove("is-open");
+          renderPins();
+          updateNavBar();
+        });
+
+        inspectorPanel.classList.add("is-open");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function updateNavBar() {
+        const total = state.filtered.length;
+        if (total === 0) {
+          progressCount.textContent = "0 / 0";
+          progressName.textContent = "目前篩選條件無符合地標";
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return;
+        }
+
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        prevBtn.disabled = false;
+        nextBtn.disabled = false;
+
+        if (idx === -1) {
+          progressCount.textContent = `0 / ${total}`;
+          progressName.textContent = "點擊地標圖釘或按鈕開始導覽";
+        } else {
+          progressCount.textContent = `${idx + 1} / ${total}`;
+          progressName.textContent = state.filtered[idx].name;
+        }
+      }
+
+      function selectLandmark(id, shouldFocus = false) {
+        const loc = state.filtered.find((d) => d.id === id);
+        if (!loc) return;
+        state.selectedId = id;
+        renderPins();
+        renderInspector(loc);
+        updateNavBar();
+        if (shouldFocus) {
+          focusOnCoords(loc.coords);
+        }
+      }
+
+      function applyFilters(keepSelection = true) {
+        state.filtered = state.locations.filter((loc) => {
+          const catOk = state.category === "all" || loc.category === state.category;
+          const perOk = state.period === "all" || loc.period === state.period;
+          return catOk && perOk;
+        });
+
+        const stillExists = keepSelection && state.filtered.some((d) => d.id === state.selectedId);
+        if (!stillExists) {
+          state.selectedId = null;
+          inspectorPanel.classList.remove("is-open");
+        }
+
+        renderPins();
+        updateNavBar();
+        if (stillExists) {
+          renderInspector(state.filtered.find((d) => d.id === state.selectedId));
+        }
+      }
+
+      // Filter button bindings
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.filterType;
+          const val = btn.dataset.value;
+          state[type] = val;
+
+          document.querySelectorAll(`.filter-btn[data-filter-type="${type}"]`).forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+
+          applyFilters(true);
+        });
+      });
+
+      // Prev / Next landmark navigation
+      prevBtn.addEventListener("click", () => {
+        if (!state.filtered.length) return;
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        const nextIdx = idx <= 0 ? state.filtered.length - 1 : idx - 1;
+        selectLandmark(state.filtered[nextIdx].id, true);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        if (!state.filtered.length) return;
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        const nextIdx = idx === -1 || idx >= state.filtered.length - 1 ? 0 : idx + 1;
+        selectLandmark(state.filtered[nextIdx].id, true);
+      });
+
+      // Zoom & Reset controls
+      document.getElementById("zoom-in-btn").addEventListener("click", () => {
+        zoomAtSvgPoint(500, 400, 1.28);
+      });
+
+      document.getElementById("zoom-out-btn").addEventListener("click", () => {
+        zoomAtSvgPoint(500, 400, 1 / 1.28);
+      });
+
+      document.getElementById("reset-view-btn").addEventListener("click", () => {
+        animateViewTo(1, 0, 0, 380);
+      });
+
+      // Wheel Zoom centered at mouse cursor
+      mapViewport.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const pt = clientToSvg(e.clientX, e.clientY);
+          const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+          zoomAtSvgPoint(pt.x, pt.y, factor);
+        },
+        { passive: false }
+      );
+
+      // Pointer Drag Panning
+      mapViewport.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        if (e.target.closest(".map-controls")) return;
+        cancelAnimation();
+        state.dragging = true;
+        state.dragMoved = false;
+        state.dragStartClient = { x: e.clientX, y: e.clientY };
+        state.dragStartView = { tx: state.view.tx, ty: state.view.ty };
+        mapViewport.classList.add("is-dragging");
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!state.dragging) return;
+        const dxScreen = e.clientX - state.dragStartClient.x;
+        const dyScreen = e.clientY - state.dragStartClient.y;
+        if (Math.hypot(dxScreen, dyScreen) > 4) {
+          state.dragMoved = true;
+        }
+        const p0 = clientToSvg(state.dragStartClient.x, state.dragStartClient.y);
+        const p1 = clientToSvg(e.clientX, e.clientY);
+        state.view = clampView(
+          state.view.scale,
+          state.dragStartView.tx + (p1.x - p0.x),
+          state.dragStartView.ty + (p1.y - p0.y)
+        );
+        applyViewTransform();
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!state.dragging) return;
+        state.dragging = false;
+        mapViewport.classList.remove("is-dragging");
+        setTimeout(() => {
+          state.dragMoved = false;
+        }, 40);
+      });
+
+      // Keyboard navigation shortcuts (Left/Right arrows, Escape)
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          prevBtn.click();
+        } else if (e.key === "ArrowRight") {
+          nextBtn.click();
+        } else if (e.key === "Escape" && state.selectedId) {
+          state.selectedId = null;
+          inspectorPanel.classList.remove("is-open");
+          renderPins();
+          updateNavBar();
+        }
+      });
+
+      // Initialize
+      applyViewTransform();
+      initData();
+    })();
+  </script>
+</body>
+</html>

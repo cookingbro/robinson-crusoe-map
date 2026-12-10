@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魯濱遜漂流記｜絕望島復古地形與實景考據地圖</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar & Filters -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <h1 class="brand-title">魯濱遜漂流記・絕望島互動考據圖誌</h1>
+        <span class="brand-sub">Leaflet L.CRS.Simple · 雙圖層測繪 · 二十處實景與文本對照</span>
+      </div>
+
+      <div class="filter-toolbar">
+        <div class="filter-group" role="group" aria-label="分類篩選">
+          <span class="filter-label">分類：</span>
+          <button class="filter-btn active" data-filter-type="category" data-value="all">全部</button>
+          <button class="filter-btn" data-filter-type="category" data-value="自然地形">自然地形</button>
+          <button class="filter-btn" data-filter-type="category" data-value="生存建設">生存建設</button>
+          <button class="filter-btn" data-filter-type="category" data-value="外部威脅">外部威脅</button>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="時期篩選">
+          <span class="filter-label">時期：</span>
+          <button class="filter-btn active" data-filter-type="period" data-value="all">全部</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year1">第1年</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year2_15">第2-15年</button>
+          <button class="filter-btn" data-filter-type="period" data-value="year16_28">第16-28年</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Map + Right Evidence Panel -->
+    <main class="main-stage">
+      <section class="map-viewport" aria-label="互動島嶼地圖">
+        <!-- Top-Left Coordinate Picker & View Reset -->
+        <div class="picker-control-wrap">
+          <button class="tool-btn" id="coord-picker-btn" type="button" title="點擊地圖任一點即可顯示並複製 [y, x] 座標">
+            📍 開啟座標拾取
+          </button>
+          <button class="tool-btn" id="reset-view-btn" type="button" title="重置地圖縮放與視角">
+            ⟲ 重置視角
+          </button>
+        </div>
+
+        <!-- Top-Center Picked Coordinate Display Banner -->
+        <div class="coord-banner" id="coord-banner" role="status" aria-live="polite">
+          <span>拾取座標 [y, x]：</span>
+          <code id="picked-coord-code">[0, 0]</code>
+          <span class="coord-copy-badge" id="coord-copy-badge">已自動複製到剪貼簿</span>
+        </div>
+
+        <div id="leaflet-map"></div>
+      </section>
+
+      <!-- Right Slide-Out Photo & Evidence Panel -->
+      <aside class="inspector-panel" id="inspector-panel" aria-label="地標照片考據面板">
+        <div class="inspector-inner" id="inspector-content"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Landmark Navigation Bar -->
+    <footer class="bottom-nav">
+      <button class="nav-btn" id="prev-btn" type="button">◀ 上一個地標</button>
+      <div class="progress-status">
+        <span class="progress-count" id="progress-count">0 / 20</span>
+        <span class="progress-name" id="progress-name">請點選地圖上的地標或按「下一個地標」</span>
+      </div>
+      <button class="nav-btn" id="next-btn" type="button">下一個地標 ▶</button>
+    </footer>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div class="lightbox-modal" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="放大檢視實景照片">
+    <div class="lightbox-frame">
+      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="關閉放大照片">✕</button>
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption">
+        <strong id="lightbox-title"></strong>
+        <span id="lightbox-meta"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded Fallback JSON (Synced with locations.json) -->
+  <script id="locations-data" type="application/json">
+[
+  {
+    "id": "shipwreck",
+    "name": "沉船觸礁處",
+    "chapter": "無章節（本書第 2 頁）",
+    "page": "p. 5",
+    "year": 1,
+    "period": "year1",
+    "category": "外部威脅",
+    "coords": [
+      1308,
+      845
+    ],
+    "photo": "photos/14.jpeg",
+    "quote": "The ship was damaged by the huge waves. It finally stuck on a sand bank and began to break up.",
+    "quote_zh": "船被大浪冲壞了，最後它觸到沙礁而破裂。",
+    "analysis": "這場海上觸礁標誌魯濱遜與文明世界的強制斷裂。他雖在狂濤中險些滅頂，卻也因船體卡在淺灘沙洲而得以多次返船搶救工具與糧食，成為後續荒島空間開發的物質起點。"
+  },
+  {
+    "id": "the_creek",
+    "name": "登陸小溪與首夜棲息大樹",
+    "chapter": "無章節（本書第 9–10 頁）",
+    "page": "p. 12",
+    "year": 1,
+    "period": "year1",
+    "category": "自然地形",
+    "coords": [
+      1148,
+      1132
+    ],
+    "photo": "photos/19.jpeg",
+    "quote": "He soon found a stream of fresh water. He lay flat on the ground, put his face down to the water and drank as much as he wanted.",
+    "quote_zh": "他很快就發現一條溪流有乾淨的水，他伏在草地上，將臉貼近水面，儘量地喝了許多水。",
+    "analysis": "脫離海岸後發現的淡水溪流與緊鄰的可棲大樹（第 13 頁），解決了魯濱遜首日的生理與安全危機。從恐懼野獸而攀樹夜宿，到隔日平靜遠望海面，顯示他逐步從驚慌轉向冷靜求生。"
+  },
+  {
+    "id": "cave_castle",
+    "name": "洞穴與雙層木柵堡壘",
+    "chapter": "無章節（本書第 29 頁）",
+    "page": "p. 32",
+    "year": 1,
+    "period": "year1",
+    "category": "生存建設",
+    "coords": [
+      1135,
+      1530
+    ],
+    "photo": "photos/05.jpeg",
+    "quote": "There was a small level space in front of his cave. Around this flat space he put a half circle of heavy posts. He tied the posts together with an iron chain which he had brought over from the ship.",
+    "quote_zh": "洞口的前面是一塊小平地，圍着這平地順着半圓形安置下許多柱子，並用從船上取來的鐵鏈將這些柱子聯繫起來。",
+    "analysis": "擴鑿山壁洞穴並以重木柱與鐵鏈圍成半圓柵欄、搭配可抽拉木梯，象徵魯濱遜建立永久核心領地。此防禦型居所將自然山壁轉化為可控城堡，賦予他在孤島上初步的秩序感與安全感。"
+  },
+  {
+    "id": "lookout_hill",
+    "name": "初次瞭望高地",
+    "chapter": "無章節（本書第 18 頁）",
+    "page": "p. 21",
+    "year": 1,
+    "period": "year1",
+    "category": "自然地形",
+    "coords": [
+      1085,
+      1020
+    ],
+    "photo": "photos/01.jpeg",
+    "quote": "He set out to explore his surroundings. He climbed to the top of a small hill from where he could see almost all the island.",
+    "quote_zh": "他出發向周圍探險，他走上小山的頂端，在那邊幾乎整個小島都望到了。",
+    "analysis": "攜槍登上小山頂端俯瞰全島，使魯濱遜首次掌握整座島嶼的地理邊界與孤立處境。視覺掌控雖揭露荒島無人煙的殘酷現實，卻也促使他收起絕望，在當晚著手搭建臨時遮蔽所。"
+  },
+  {
+    "id": "valley_country_house",
+    "name": "內陸肥沃山谷與鄉間別墅",
+    "chapter": "無章節（本書第 43 頁）",
+    "page": "p. 46",
+    "year": 2,
+    "period": "year2_15",
+    "category": "自然地形",
+    "coords": [
+      935,
+      1245
+    ],
+    "photo": "photos/13.jpeg",
+    "quote": "After he was well again, Robinson Crusoe went to explore a new part of the island. He found some large melons growing on the ground. Then he found some wild grapes.",
+    "quote_zh": "病好以後魯濱遜到島上新的地方探險，在那兒他發現地上有瓜長出來，又看見一些野葡萄。",
+    "analysis": "大病初癒後深入內陸新地帶，發現甜瓜與野生葡萄（本簡編版未建鄉間別墅，側重採集曬乾度過雨季）。這場空間拓展讓魯濱遜從被動求生轉向儲備資源，心理上也建立更深的情感連結。"
+  },
+  {
+    "id": "enclosures",
+    "name": "牧羊圍欄",
+    "chapter": "無章節（本書第 90 頁）",
+    "page": "p. 93",
+    "year": 11,
+    "period": "year2_15",
+    "category": "生存建設",
+    "coords": [
+      842,
+      1388
+    ],
+    "photo": "photos/07.jpeg",
+    "quote": "For a long time after this, Robinson Crusoe gave up all thoughts of leaving the island. He was busy every day. He fed his goats, worked in his garden, looked after his fruit trees and lived the life of a farmer.",
+    "quote_zh": "這次以後，有一段長時期，魯濱遜放棄了離島的思想，每天他都很忙碌，飼山羊，在園裏做工，照管果樹，過着農夫的生活。",
+    "analysis": "從早期馴養小羊發展為飼養羊群、製作奶油乳酪的農牧生活（插圖可見木柵圍欄）。此處象徵魯濱遜徹底放下離島執念，將荒島內化為自給自足的家園，心態由流亡囚徒轉為「島嶼之王」。"
+  },
+  {
+    "id": "pirogue_site",
+    "name": "獨木舟造船處",
+    "chapter": "無章節（本書第 65 頁）",
+    "page": "p. 68",
+    "year": 5,
+    "period": "year2_15",
+    "category": "生存建設",
+    "coords": [
+      752,
+      1335
+    ],
+    "photo": "photos/new_01.jpeg.png",
+    "quote": "Robinson Crusoe spent the next few weeks working on his boat. He used the carpenter's tools which he had found on the ship. With hammer and chisel he gradually hollowed out the huge log and made a strong boat.",
+    "quote_zh": "魯濱遜造了幾星期的船，他用船上拿來的木匠工具，以錘鑿子他漸漸挖空大木頭，造了一隻堅固的船。",
+    "analysis": "效法南洋原住民以杉木鑿造大型獨木舟，展現他高度的技術意志與逃離渴望。然而成舟過重無法下水且挖渠失敗，迫使他深刻反省盲目擴張的代價，並從挫敗中學會量力與務實規劃。"
+  },
+  {
+    "id": "footprint_beach",
+    "name": "神祕赤足腳印沙灘",
+    "chapter": "無章節（本書第 94 頁）",
+    "page": "p. 97",
+    "year": 15,
+    "period": "year2_15",
+    "category": "外部威脅",
+    "coords": [
+      952,
+      592
+    ],
+    "photo": "photos/16.jpeg",
+    "quote": "One day, while returning home along the shore, Robinson Crusoe saw his dog smelling at something. He stepped over to the spot and looked. His heart almost stopped beating. There, plainly printed in the sand was the mark of a bare human foot.",
+    "quote_zh": "一天沿着海岸回家，魯濱遜看見他的狗在地上嗅，他走到那地點看，他的心幾乎停止跳動了，那邊，分明地印在沙上的是赤脚的脚印。",
+    "analysis": "沙灘上的單一赤足印瞬間瓦解魯濱遜長久建立的孤島主權與平靜心境。在恐懼與反覆比對之下，他從「孤獨的統治者」退回「被窺伺的獵物」，並開始補強雙出口防禦與備用洞穴。"
+  },
+  {
+    "id": "friday_rescue",
+    "name": "解救星期五戰場",
+    "chapter": "無章節（本書第 128 頁）",
+    "page": "p. 131",
+    "year": 25,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      432,
+      625
+    ],
+    "photo": "photos/photosnew_02.jpeg.jpeg",
+    "quote": "The escaped prisoner swam to a place not far from where Robinson Crusoe was hiding. Crusoe determined to save this poor fellow and rushed down the hillside.",
+    "quote_zh": "那逃走的俘虜游到魯濱遜躲藏不遠的一個地方，魯濱遜決心救這可憐的生物，他跑下山邊。",
+    "analysis": "在潮漲小溪旁的戰場主動出擊擊退追兵、救下逃亡俘虜，象徵魯濱遜從長年被動防禦轉向武力干預。收留「星期五」終結了二十餘年的孤寂，也開啟了跨文化協作與主僕社群重建的新階段。"
+  },
+  {
+    "id": "view_mainland",
+    "name": "遠眺大陸觀測點",
+    "chapter": "無章節（本書第 108 頁）",
+    "page": "p. 111",
+    "year": 23,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [
+      512,
+      1142
+    ],
+    "photo": "photos/new_03.jpeg.png",
+    "quote": "Crusoe hardly dared to move. He lay and watched them, wondering why they came to this lonely island for a feast. After some time the savages got into their canoes and went away towards the mainland.",
+    "quote_zh": "克魯蘇不敢動彈，他躺下去守望他們，心裏奇怪爲什麼他們要到這寂寞的島上進餐，不久以後，野人走下小船，向大陸駛去。",
+    "analysis": "伏臥於備用洞穴外崖邊石架瞭望台（第 109 頁），親見食人族乘獨木舟朝大陸方向離去。此高地讓他從恐懼的窺視者逐步轉為戰略觀察者，並明確確立日後造舟航向大陸尋求歸途的目標。"
+  },
+  {
+    "id": "reserve_cave",
+    "name": "雙崖備用洞穴",
+    "chapter": "無章節（本書第 101 頁）",
+    "page": "p. 104",
+    "year": 18,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [
+      838,
+      815
+    ],
+    "photo": "photos/20.jpeg",
+    "quote": "He wanted to have an extra cave in reserve, in case he had to leave the first one. He found one between two steep rocky cliffs.",
+    "quote_zh": "他要有一特別的洞，離開了第一個洞的情況下有隱藏的地方，他發現一個洞在兩直立的懸崖中間。",
+    "analysis": "因赤足印引發的危機感，魯濱遜在兩座陡峭岩壁之間覓得隱蔽的第二洞穴作備援據點。從單一堡壘擴展為多點縱深防禦，反映他從恐慌退縮轉為理性評估退路的戰略心態。"
+  },
+  {
+    "id": "cannibal_feast_beach",
+    "name": "食人族人骨營火海灘",
+    "chapter": "無章節（本書第 110 頁）",
+    "page": "p. 113",
+    "year": 23,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      965,
+      1922
+    ],
+    "photo": "photos/new_04.jpeg.png",
+    "quote": "The fire was still smoking when Robinson Crusoe returned. He went over and examined it carefully. His eyes opened wide with a feeling of horror. Those were human bones!",
+    "quote_zh": "魯濱遜回來的時候，火仍在發煙，他走上去仔細地考察那地方，一種恐怖的感覺使他的眼睛睜大了，那是人骨頭。",
+    "analysis": "食人族離去後，魯濱遜持雙槍踏上餘煙未散的沙灘檢視人骨殘骸。此空間徹底粉碎孤島的田園幻想，使他的心理焦慮具體化為明確敵意與道德震驚，從此進入高度戒備的備戰期。"
+  },
+  {
+    "id": "spanish_wreck",
+    "name": "西班牙寶船觸礁處",
+    "chapter": "無章節（本書第 115 頁）",
+    "page": "p. 118",
+    "year": 24,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      1485,
+      2045
+    ],
+    "photo": "photos/new_05.jpeg.png",
+    "quote": "When he came near, he saw that the ship was of the Spanish type. It was a Spanish treasure ship. They were probably taking back to Spain gold, silver and precious stones which they had captured in the South American wars.",
+    "quote_zh": "他走近去，看見那是一隻西班牙式的船，是一隻載寶藏的西班牙船，他們可能是把從南美戰爭得來的金、銀、寶石帶回西班牙去的。",
+    "analysis": "暴風夜後划舟登上東部礁岩間的西班牙沉船，雖載滿金銀珠寶卻無一人生還。他在船上只救回一隻飢餓的狗與水手衣物，這處外海殘骸映照出他對同伴交流的深切渴望與孤獨現實。"
+  },
+  {
+    "id": "cannibal_landing_cove",
+    "name": "食人族登陸點",
+    "chapter": "無章節（本書第 125 頁）",
+    "page": "p. 128",
+    "year": 25,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      1268,
+      2018
+    ],
+    "photo": "photos/new_06.jpeg.png",
+    "quote": "He ran up to a high place and knelt down beside some rocks. Sure enough, there were some canoes on the far side of a small stream that was quite wide when the tide was in.",
+    "quote_zh": "跑到高地去在岩石旁跪下來，一點兒不錯，一條小河的遠處有幾隻小艇，潮來的時候，這河還相當寬大。",
+    "analysis": "受忠犬警示後持槍劍登高俯視，見食人族獨木舟停泊在漲潮變寬的小溪對岸，並於沙灘生火狂舞準備宰殺俘虜。這道潮汐溪流構成天然防線，也成為魯濱遜打破沉默、介入島嶼衝突的導火線。"
+  },
+  {
+    "id": "second_boat_yard",
+    "name": "雙人合造大船工地",
+    "chapter": "無章節（本書第 138 頁）",
+    "page": "p. 141",
+    "year": 26,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [
+      828,
+      1565
+    ],
+    "photo": "photos/new_07.jpeg.png",
+    "quote": "Robinson Crusoe's chief ambition was to reach the mainland. He felt sure that once he knew where the mainland was, he would be more likely to sight a large sailing ship which would take him home. With Friday's help he set to work to make a fine large boat.",
+    "quote_zh": "魯濱遜最大的願望是到大陸去，他確感到一旦他如知道大陸在那裏，他會較容易發見一隻載他回家的大船。藉了禮拜五的幫忙，他開始做一隻很好的大船。",
+    "analysis": "有別於早年獨力造舟的挫敗，此次魯濱遜與星期五分工合作，結合原住民鑿木經驗與歐洲木匠工具、船舵風帆。此造船工地標誌雙人社群的技術融合，也象徵重返文明的希望再度點燃。"
+  },
+  {
+    "id": "friday_scout_tree",
+    "name": "星期五登樹偵察點",
+    "chapter": "無章節（本書第 144 頁）",
+    "page": "p. 147",
+    "year": 27,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [
+      1312,
+      1755
+    ],
+    "photo": "photos/new_08.jpeg.png",
+    "quote": "Before they showed themselves on the shore, Friday decided to climb a tree. He wanted to estimate the number of their enemies. He wanted to see in which direction they were going and where they would land and light their fires.",
+    "quote_zh": "他們還沒有在海濱出現，禮拜五決定攀上樹去，他要數數敵人的數目，要看他們往那一方向去，在什麼地方上岸，在什麼地方生火。",
+    "analysis": "面對大批敵舟逼近，星期五搶在現身前靈敏攀上高樹偵察敵數與登陸點。不同於魯濱遜首夜攀樹避難的被動姿態，此高處已轉化為主動情報哨站，展現主僕並肩作戰的默契與主導權。"
+  },
+  {
+    "id": "spaniard_rescue_rocks",
+    "name": "岩礁伏擊與解救西班牙人戰場",
+    "chapter": "無章節（本書第 149 頁）",
+    "page": "p. 152",
+    "year": 27,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      1395,
+      1915
+    ],
+    "photo": "photos/new_09.jpeg.png",
+    "quote": "Crusoe and Friday crept over behind some protecting rocks. They took careful aim and fired.",
+    "quote_zh": "克魯蘇和禮拜五爬到能防禦的岩石後面，小心瞄準目標開槍。",
+    "analysis": "兩人潛行至海岸掩護岩礁後方架槍齊射，憑藉火器聲威瓦解二十餘名食人族並救下被綁白人西班牙水手。此戰役意味魯濱遜正式以「島嶼守護者」身分重塑權力秩序，徹底扭轉荒島安全局勢。"
+  },
+  {
+    "id": "harvest_farmland",
+    "name": "四人協作豐收農田",
+    "chapter": "無章節（本書第 166 頁）",
+    "page": "p. 169",
+    "year": 27,
+    "period": "year16_28",
+    "category": "生存建設",
+    "coords": [
+      1248,
+      1348
+    ],
+    "photo": "photos/18.jpeg",
+    "quote": "Robinson Crusoe now had plenty of people to help him. At harvest time they brought in two hundred and twenty bushels of grain. This made Crusoe feel quite proud, as if he were an expert farmer!",
+    "quote_zh": "魯濱遜現在有許多幫手，收穫的時候帶回來二百二十蘿的穀子，這使克魯蘇很驕傲，他就像是一個熟練的農夫！",
+    "analysis": "救回星期五父親與西班牙人後，荒島從單人求生場域演變為四人協作的微型社會。單季收穫二百二十蒲式耳穀物的龐大產量，不僅消除糧荒隱憂，更令魯濱遜油然生出如熟練莊園主般的自豪。"
+  },
+  {
+    "id": "mutineers_landing",
+    "name": "叛變水手登陸點",
+    "chapter": "無章節（本書第 172 頁）",
+    "page": "p. 175",
+    "year": 28,
+    "period": "year16_28",
+    "category": "外部威脅",
+    "coords": [
+      575,
+      348
+    ],
+    "photo": "photos/new_10.jpeg.png",
+    "quote": "On a moonlight night Robinson Crusoe and the officers surrounded the sailors who had come ashore to get fresh water. They forced them to agree to work peacefully and honestly on the ship until they returned to England.",
+    "quote_zh": "在月夜，魯濱遜和職員圍住往島上取水的水手，他們迫水手同意，和平忠實地工作，開船回英國去。",
+    "analysis": "英國船叛變水手先將船長押解登島，隨後又於月夜上岸取水卻反遭包圍制伏。這處海岸將島嶼對外部威脅的防禦延伸至文明內部的背叛衝突，並藉由主場優勢使魯濱遜掌握返鄉船隻的控制權。"
+  },
+  {
+    "id": "english_ship_anchorage",
+    "name": "英國商船泊地與啟航歸國海灣",
+    "chapter": "無章節（本書第 177 頁）",
+    "page": "p. 180",
+    "year": 28,
+    "period": "year16_28",
+    "category": "自然地形",
+    "coords": [
+      1105,
+      275
+    ],
+    "photo": "photos/new_11.jpeg.png",
+    "quote": "When the tide was high the ship started on the homeward voyage. In the light of the setting sun they waved a last \"Good-bye\" to their island",
+    "quote_zh": "潮漲了，船開始作回家的航行，夕陽光下，他們揮手向小島告別。",
+    "analysis": "趁漲潮自海灣揚帆啟航，魯濱遜攜星期五與犬貓鸚鵡及金銀財寶於夕陽下揮別孤島。歷經近二十八年的空間開拓與心靈試煉，荒島最終從流放囚籠昇華為重塑生命勇氣的故土。"
+  }
+]
+  </script>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script>
+    (function () {
+      const MAP_WIDTH = 2336;
+      const MAP_HEIGHT = 1752;
+      const MAP_BOUNDS = [[0, 0], [MAP_HEIGHT, MAP_WIDTH]];
+      const MAP_IMAGE_PATH = "photos/maps.png.jpeg";
+
+      const PERIOD_LABELS = {
+        year1: "第 1 年（初登孤島）",
+        year2_15: "第 2–15 年（墾殖與轉折）",
+        year16_28: "第 16–28 年（危機與獲救）",
+      };
+
+      const state = {
+        locations: [],
+        filtered: [],
+        category: "all",
+        period: "all",
+        selectedId: null,
+        pickingCoords: false,
+        tempPickMarker: null,
+        bannerTimer: null,
+      };
+
+      // Initialize Leaflet Map with L.CRS.Simple
+      const map = L.map("leaflet-map", {
+        crs: L.CRS.Simple,
+        minZoom: -2.2,
+        maxZoom: 2,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
+        wheelPxPerZoomLevel: 90,
+        maxBounds: [[-220, -260], [MAP_HEIGHT + 220, MAP_WIDTH + 260]],
+        maxBoundsViscosity: 0.8,
+        attributionControl: true,
+      });
+
+      map.attributionControl.setPrefix("Crusoe Island Atlas · 2336×1752");
+
+      // Layer (A): Vintage Parchment Topographical Map
+      const parchmentLayer = L.imageOverlay(MAP_IMAGE_PATH, MAP_BOUNDS);
+
+      // Layer (B): Contour Survey Layer (High-contrast filter + SVG grid & elevation survey overlay)
+      const contourBaseImg = L.imageOverlay(MAP_IMAGE_PATH, MAP_BOUNDS, {
+        className: "contour-basemap-img",
+      });
+
+      function buildSurveySvgElement() {
+        const ns = "http://www.w3.org/2000/svg";
+        const svgEl = document.createElementNS(ns, "svg");
+        svgEl.setAttribute("xmlns", ns);
+        svgEl.setAttribute("viewBox", `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`);
+
+        // Subtle blueprint-sepia survey wash
+        const tint = document.createElementNS(ns, "rect");
+        tint.setAttribute("x", "0");
+        tint.setAttribute("y", "0");
+        tint.setAttribute("width", String(MAP_WIDTH));
+        tint.setAttribute("height", String(MAP_HEIGHT));
+        tint.setAttribute("fill", "#d8e0d8");
+        tint.setAttribute("fill-opacity", "0.14");
+        svgEl.appendChild(tint);
+
+        // Coordinate grid lines every 200 px
+        const gridGroup = document.createElementNS(ns, "g");
+        gridGroup.setAttribute("stroke", "#2c1e16");
+
+        for (let x = 200; x < MAP_WIDTH; x += 200) {
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", String(x));
+          line.setAttribute("y1", "0");
+          line.setAttribute("x2", String(x));
+          line.setAttribute("y2", String(MAP_HEIGHT));
+          line.setAttribute("stroke-width", x % 400 === 0 ? "1.6" : "0.9");
+          line.setAttribute("stroke-dasharray", x % 400 === 0 ? "10 6" : "4 6");
+          line.setAttribute("opacity", x % 400 === 0 ? "0.42" : "0.24");
+          gridGroup.appendChild(line);
+
+          const labelTop = document.createElementNS(ns, "text");
+          labelTop.setAttribute("x", String(x + 6));
+          labelTop.setAttribute("y", "30");
+          labelTop.setAttribute("fill", "#8f2a1c");
+          labelTop.setAttribute("font-family", "Consolas, monospace");
+          labelTop.setAttribute("font-size", "22");
+          labelTop.setAttribute("font-weight", "bold");
+          labelTop.textContent = `x:${x}`;
+          gridGroup.appendChild(labelTop);
+        }
+
+        for (let ly = 200; ly < MAP_HEIGHT; ly += 200) {
+          const svgY = MAP_HEIGHT - ly;
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", "0");
+          line.setAttribute("y1", String(svgY));
+          line.setAttribute("x2", String(MAP_WIDTH));
+          line.setAttribute("y2", String(svgY));
+          line.setAttribute("stroke-width", ly % 400 === 0 ? "1.6" : "0.9");
+          line.setAttribute("stroke-dasharray", ly % 400 === 0 ? "10 6" : "4 6");
+          line.setAttribute("opacity", ly % 400 === 0 ? "0.42" : "0.24");
+          gridGroup.appendChild(line);
+
+          const labelLeft = document.createElementNS(ns, "text");
+          labelLeft.setAttribute("x", "18");
+          labelLeft.setAttribute("y", String(svgY - 8));
+          labelLeft.setAttribute("fill", "#2c1e16");
+          labelLeft.setAttribute("font-family", "Consolas, monospace");
+          labelLeft.setAttribute("font-size", "22");
+          labelLeft.setAttribute("font-weight", "bold");
+          labelLeft.textContent = `y:${ly}`;
+          gridGroup.appendChild(labelLeft);
+        }
+
+        // Topographic survey rings around major island ridges
+        const contourRings = [
+          { cx: 1045, cy: MAP_HEIGHT - 1072, r: 110 },
+          { cx: 1045, cy: MAP_HEIGHT - 1072, r: 170 },
+          { cx: 1542, cy: MAP_HEIGHT - 1128, r: 130 },
+          { cx: 1542, cy: MAP_HEIGHT - 1128, r: 210 },
+          { cx: 880, cy: MAP_HEIGHT - 780, r: 140 },
+          { cx: 880, cy: MAP_HEIGHT - 780, r: 220 },
+        ];
+        contourRings.forEach((ring) => {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", String(ring.cx));
+          c.setAttribute("cy", String(ring.cy));
+          c.setAttribute("r", String(ring.r));
+          c.setAttribute("fill", "none");
+          c.setAttribute("stroke", "#b83b2a");
+          c.setAttribute("stroke-width", "1.4");
+          c.setAttribute("stroke-dasharray", "6 6");
+          c.setAttribute("opacity", "0.38");
+          gridGroup.appendChild(c);
+        });
+
+        svgEl.appendChild(gridGroup);
+        return svgEl;
+      }
+
+      const contourGridOverlay = L.svgOverlay(buildSurveySvgElement(), MAP_BOUNDS, {
+        interactive: false,
+      });
+
+      const contourSurveyLayer = L.layerGroup([contourBaseImg, contourGridOverlay]);
+
+      // Default Layer (A)
+      parchmentLayer.addTo(map);
+      map.fitBounds(MAP_BOUNDS);
+
+      // Top-Right Layer Controller
+      const baseLayers = {
+        "牛皮紙復古地形圖": parchmentLayer,
+        "等高線測繪圖層": contourSurveyLayer,
+      };
+      L.control.layers(baseLayers, null, { collapsed: false, position: "topright" }).addTo(map);
+
+      // Markers & Narrative Path Layers
+      const markersLayer = L.layerGroup().addTo(map);
+      const trailPolyline = L.polyline([], {
+        color: "#b83b2a",
+        weight: 2.2,
+        dashArray: "7 7",
+        opacity: 0.45,
+        interactive: false,
+      }).addTo(map);
+
+      // DOM References
+      const mapEl = document.getElementById("leaflet-map");
+      const pickerBtn = document.getElementById("coord-picker-btn");
+      const resetViewBtn = document.getElementById("reset-view-btn");
+      const coordBanner = document.getElementById("coord-banner");
+      const pickedCoordCode = document.getElementById("picked-coord-code");
+      const coordCopyBadge = document.getElementById("coord-copy-badge");
+      const inspectorPanel = document.getElementById("inspector-panel");
+      const inspectorContent = document.getElementById("inspector-content");
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+      const progressCount = document.getElementById("progress-count");
+      const progressName = document.getElementById("progress-name");
+      const lightboxModal = document.getElementById("photo-lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      const lightboxTitle = document.getElementById("lightbox-title");
+      const lightboxMeta = document.getElementById("lightbox-meta");
+      const lightboxClose = document.getElementById("lightbox-close");
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function loadData() {
+        let data = JSON.parse(document.getElementById("locations-data").textContent);
+        if (window.location.protocol !== "file:") {
+          try {
+            const resp = await fetch("locations.json", { cache: "no-store" });
+            if (resp.ok) {
+              data = await resp.json();
+            }
+          } catch (_) {
+            // Fall back to embedded JSON
+          }
+        }
+        state.locations = data.map((loc, index) => ({
+          ...loc,
+          photo: loc.photo || `photos/${String(index + 1).padStart(2, "0")}.jpeg`,
+        }));
+        applyFilters(false);
+      }
+
+      function renderMarkers() {
+        markersLayer.clearLayers();
+        const trailCoords = [];
+        const isZoomedFarOut = map.getZoom() <= -1.25;
+
+        state.filtered.forEach((loc, idx) => {
+          const [y, x] = loc.coords;
+          trailCoords.push([y, x]);
+          const isActive = loc.id === state.selectedId;
+
+          const icon = L.divIcon({
+            className: "crusoe-pin-icon",
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+            html: `
+              <div class="pin-wrap${isActive ? " is-active" : ""}${isZoomedFarOut ? " is-zoomed-out" : ""}">
+                <div class="pin-bubble"><span>${idx + 1}</span></div>
+                <div class="pin-caption">${escapeHtml(loc.name)}</div>
+              </div>
+            `,
+          });
+
+          const marker = L.marker([y, x], {
+            icon,
+            zIndexOffset: isActive ? 1000 : 100 + idx,
+          });
+
+          marker.on("click", () => {
+            if (state.pickingCoords) return;
+            selectLandmark(loc.id, false);
+          });
+
+          marker.addTo(markersLayer);
+        });
+
+        trailPolyline.setLatLngs(trailCoords);
+      }
+
+      function openLightbox(loc) {
+        lightboxImg.src = loc.photo;
+        lightboxImg.alt = loc.name;
+        lightboxTitle.textContent = loc.name;
+        lightboxMeta.textContent = `登島第 ${loc.year} 年 · PDF ${loc.page} · ${loc.photo}`;
+        lightboxModal.classList.add("is-open");
+      }
+
+      function closeLightbox() {
+        lightboxModal.classList.remove("is-open");
+      }
+
+      function renderInspector(loc) {
+        if (!loc) {
+          inspectorPanel.classList.remove("is-open");
+          setTimeout(() => map.invalidateSize(), 300);
+          return;
+        }
+
+        const idx = state.filtered.findIndex((d) => d.id === loc.id);
+        const orderLabel = idx >= 0 ? `第 ${idx + 1} 站 / 共 ${state.filtered.length} 站` : loc.id;
+        const wasOpen = inspectorPanel.classList.contains("is-open");
+
+        inspectorContent.innerHTML = `
+          <div class="inspector-header">
+            <div>
+              <div class="inspector-kicker">${orderLabel} · ${escapeHtml(loc.id.toUpperCase())}</div>
+              <h2 class="inspector-title">${escapeHtml(loc.name)}</h2>
+            </div>
+            <button class="close-panel-btn" id="close-panel-btn" type="button" title="關閉面板" aria-label="關閉面板">✕</button>
+          </div>
+
+          <div class="photo-card" id="inspector-photo-card" title="點擊放大檢視實景照片">
+            <img src="${escapeHtml(loc.photo)}" alt="${escapeHtml(loc.name)} AI 實景照片" loading="lazy" />
+            <span class="photo-zoom-tag">🔍 點擊放大</span>
+          </div>
+
+          <div class="badge-row">
+            <span class="meta-badge accent">登島第 ${loc.year} 年</span>
+            <span class="meta-badge">${escapeHtml(PERIOD_LABELS[loc.period] || loc.period)}</span>
+            <span class="meta-badge">${escapeHtml(loc.category)}</span>
+          </div>
+
+          <div class="citation-box">
+            <span>${escapeHtml(loc.chapter)}</span>
+            <span class="citation-page">PDF ${escapeHtml(loc.page)}</span>
+          </div>
+
+          <div class="section-heading">英漢對照原句</div>
+          <blockquote class="quote-block">
+            <div class="quote-en">“${escapeHtml(loc.quote)}”</div>
+            ${loc.quote_zh ? `<div class="quote-zh">${escapeHtml(loc.quote_zh)}</div>` : ""}
+          </blockquote>
+
+          <div class="section-heading">空間開發與心理轉折解析</div>
+          <p class="analysis-text">${escapeHtml(loc.analysis)}</p>
+
+          <div class="coords-footer">
+            <span>L.CRS.Simple [y, x]：[${loc.coords[0]}, ${loc.coords[1]}]</span>
+            <span>${escapeHtml(loc.photo)}</span>
+          </div>
+        `;
+
+        document.getElementById("close-panel-btn").addEventListener("click", () => {
+          state.selectedId = null;
+          inspectorPanel.classList.remove("is-open");
+          renderMarkers();
+          updateNavBar();
+          setTimeout(() => map.invalidateSize(), 300);
+        });
+
+        document.getElementById("inspector-photo-card").addEventListener("click", () => {
+          openLightbox(loc);
+        });
+
+        inspectorPanel.classList.add("is-open");
+        if (!wasOpen) {
+          setTimeout(() => map.invalidateSize(), 300);
+        }
+      }
+
+      function updateNavBar() {
+        const total = state.filtered.length;
+        if (total === 0) {
+          progressCount.textContent = "0 / 0";
+          progressName.textContent = "目前篩選條件無符合地標";
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return;
+        }
+
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        prevBtn.disabled = false;
+        nextBtn.disabled = false;
+
+        if (idx === -1) {
+          progressCount.textContent = `0 / ${total}`;
+          progressName.textContent = "點擊地標或按「下一個地標」開始導覽";
+        } else {
+          progressCount.textContent = `${idx + 1} / ${total}`;
+          progressName.textContent = state.filtered[idx].name;
+        }
+      }
+
+      function selectLandmark(id, shouldFly = false) {
+        const loc = state.filtered.find((d) => d.id === id);
+        if (!loc) return;
+        state.selectedId = id;
+        renderMarkers();
+        renderInspector(loc);
+        updateNavBar();
+        if (shouldFly) {
+          const targetZoom = Math.max(map.getZoom(), -0.25);
+          map.flyTo(loc.coords, targetZoom, { duration: 0.65 });
+        }
+      }
+
+      function applyFilters(keepSelection = true) {
+        state.filtered = state.locations.filter((loc) => {
+          const catOk = state.category === "all" || loc.category === state.category;
+          const perOk = state.period === "all" || loc.period === state.period;
+          return catOk && perOk;
+        });
+
+        const stillExists = keepSelection && state.filtered.some((d) => d.id === state.selectedId);
+        if (!stillExists) {
+          state.selectedId = null;
+          inspectorPanel.classList.remove("is-open");
+          setTimeout(() => map.invalidateSize(), 300);
+        }
+
+        renderMarkers();
+        updateNavBar();
+        if (stillExists) {
+          renderInspector(state.filtered.find((d) => d.id === state.selectedId));
+        }
+      }
+
+      // Copy coordinate string to clipboard cleanly
+      async function copyTextToClipboard(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // fallback below
+        }
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // Coordinate Picker Toggle
+      pickerBtn.addEventListener("click", () => {
+        state.pickingCoords = !state.pickingCoords;
+        pickerBtn.classList.toggle("is-active", state.pickingCoords);
+        pickerBtn.textContent = state.pickingCoords ? "📍 關閉座標拾取（點擊地形中）" : "📍 開啟座標拾取";
+        mapEl.classList.toggle("is-picking", state.pickingCoords);
+
+        if (!state.pickingCoords) {
+          coordBanner.classList.remove("is-visible");
+          if (state.tempPickMarker) {
+            map.removeLayer(state.tempPickMarker);
+            state.tempPickMarker = null;
+          }
+        }
+      });
+
+      map.on("click", async (e) => {
+        if (!state.pickingCoords) return;
+        const y = Math.round(e.latlng.lat);
+        const x = Math.round(e.latlng.lng);
+        const formatted = `[${y}, ${x}]`;
+
+        pickedCoordCode.textContent = formatted;
+        const copied = await copyTextToClipboard(formatted);
+        coordCopyBadge.textContent = copied ? "已自動複製到剪貼簿" : "請手動選取複製";
+        coordBanner.classList.add("is-visible");
+
+        if (state.tempPickMarker) {
+          map.removeLayer(state.tempPickMarker);
+        }
+        state.tempPickMarker = L.circleMarker([y, x], {
+          radius: 7,
+          color: "#2c1e16",
+          weight: 2,
+          fillColor: "#ffd480",
+          fillOpacity: 0.95,
+        })
+          .bindTooltip(`拾取點 ${formatted}`, { permanent: true, direction: "top", offset: [0, -8] })
+          .addTo(map);
+      });
+
+      // Reset View
+      resetViewBtn.addEventListener("click", () => {
+        map.fitBounds(MAP_BOUNDS, { animate: true });
+      });
+
+      // Filter buttons
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.filterType;
+          state[type] = btn.dataset.value;
+          document.querySelectorAll(`.filter-btn[data-filter-type="${type}"]`).forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          applyFilters(true);
+        });
+      });
+
+      // Prev / Next buttons
+      prevBtn.addEventListener("click", () => {
+        if (!state.filtered.length) return;
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        const nextIdx = idx <= 0 ? state.filtered.length - 1 : idx - 1;
+        selectLandmark(state.filtered[nextIdx].id, true);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        if (!state.filtered.length) return;
+        const idx = state.filtered.findIndex((d) => d.id === state.selectedId);
+        const nextIdx = idx === -1 || idx >= state.filtered.length - 1 ? 0 : idx + 1;
+        selectLandmark(state.filtered[nextIdx].id, true);
+      });
+
+      // Lightbox close bindings
+      lightboxClose.addEventListener("click", closeLightbox);
+      lightboxModal.addEventListener("click", (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (lightboxModal.classList.contains("is-open")) {
+            closeLightbox();
+          } else if (state.selectedId) {
+            state.selectedId = null;
+            inspectorPanel.classList.remove("is-open");
+            renderMarkers();
+            updateNavBar();
+            setTimeout(() => map.invalidateSize(), 300);
+          }
+        } else if (e.key === "ArrowLeft") {
+          prevBtn.click();
+        } else if (e.key === "ArrowRight") {
+          nextBtn.click();
+        }
+      });
+
+      map.on("zoomend", () => {
+        const isZoomedFarOut = map.getZoom() <= -1.25;
+        document.querySelectorAll(".pin-wrap").forEach((el) => {
+          el.classList.toggle("is-zoomed-out", isZoomedFarOut);
+        });
+      });
+
+      window.addEventListener("resize", () => map.invalidateSize());
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
